@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TCC Plotter - Aurecon</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzhjYzYzZiIvPjwvc3ZnPg==">
+    
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #f4f6f9; --surface-color: #ffffff; --text-color: #333333;
+            --border-color: #dddddd; --input-bg: #ffffff; --input-text: #333333;
+            --primary-color: #2c3525; --header-bg: #e9ecef; --table-hover: #f1f1f1;
+            --footer-bg: #ffffff; --color-scheme: light; --accent-green: #8cc63f; 
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212; --surface-color: #1e1e1e; --text-color: #e0e0e0;
+            --border-color: #333333; --input-bg: #2d2d2d; --input-text: #e0e0e0;
+            --primary-color: #8cc63f; --header-bg: #282828; --table-hover: #2a2a2a;
+            --footer-bg: #ffffff; --color-scheme: dark;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 20px; transition: background-color 0.3s, color 0.3s; }
+        input, select { color-scheme: var(--color-scheme); }
+        .container { max-width: 1400px; margin: 0 auto; }
+
+        /* Sticky Header Banner */
+        .header { 
+            position: sticky; 
+            top: 10px; 
+            z-index: 1000;
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            margin-bottom: 20px; 
+            padding: 12px 20px; 
+            background-color: var(--surface-color); 
+            border-radius: 8px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15); 
+            border-top: 4px solid var(--accent-green); 
+            transition: background-color 0.3s;
+        }
+        .header h1 { margin: 0; font-size: 22px; }
+        .header-actions { display: flex; align-items: center; gap: 5px; }
+        .header-divider { width: 1px; height: 24px; background-color: #888888; margin: 0 10px; opacity: 0.3; }
+        
+        /* Static Flat Iconset */
+        .iconset-btn {
+            background: transparent;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #8c98a4; 
+            border-radius: 4px;
+            transition: all 0.2s ease;
+        }
+        .iconset-btn:hover { background-color: rgba(140, 198, 63, 0.1); color: #8cc63f; }
+        
+        .iconset-btn.plot-btn { color: #8cc63f; } 
+        
+        .iconset-btn.pdf-btn { color: #e74c3c; } 
+        .iconset-btn.pdf-btn:hover { background-color: rgba(231, 76, 60, 0.1); color: #c0392b; }
+        
+        .iconset-btn.theme-btn { color: #f1c40f; } 
+        .iconset-btn.theme-btn:hover { background-color: rgba(241, 196, 15, 0.1); color: #f39c12; }
+
+        .section-card { background-color: var(--surface-color); padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); overflow-x: auto; }
+        .section-title { margin-top: 0; border-bottom: 2px solid var(--border-color); padding-bottom: 10px; margin-bottom: 15px; font-size: 16px; font-weight: bold;}
+        .section-subtitle { margin-top: 15px; border-bottom: 1px dashed var(--border-color); padding-bottom: 5px; margin-bottom: 10px; font-size: 14px; font-weight: normal; color: var(--accent-green);}
+        
+        .general-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 15px; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+
+        input[type="text"], input[type="number"], select, input[type="date"] { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 4px; background-color: var(--input-bg); color: var(--input-text); font-size: 14px; width: 100%; box-sizing: border-box;}
+        input[type="color"] { width: 100%; height: 35px; border: 1px solid var(--border-color); border-radius: 4px; cursor: pointer; padding: 2px; }
+
+        .date-wrapper { display: flex; align-items: center; position: relative; }
+        .date-wrapper input[type="text"] { flex-grow: 1; }
+        .date-wrapper input[type="date"] { position: absolute; right: 0; opacity: 0; width: 30px; height: 100%; cursor: pointer; }
+        .date-wrapper .fa-calendar { position: absolute; right: 10px; pointer-events: none; }
+
+        .relay-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        .relay-table th, .relay-table td { border: 1px solid var(--border-color); padding: 8px; text-align: left; }
+        .relay-table th { background-color: var(--header-bg); }
+        .relay-table tr:hover { background-color: var(--table-hover); }
+        .param-col { width: 250px; font-weight: 600; background-color: var(--header-bg); }
+
+        .fault-table { width: 100%; border-collapse: collapse; }
+        .fault-table th, .fault-table td { border: 1px solid var(--border-color); padding: 8px; text-align: left; }
+        .fault-table th { background-color: var(--header-bg); }
+        
+        .btn { background-color: var(--primary-color); color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-secondary { background-color: #6c757d; color: white;}
+        .btn-success { background-color: var(--accent-green); color: #fff;}
+        .btn-danger { background-color: #dc3545; color: white;}
+
+        .action-btns { display: flex; gap: 5px; justify-content: center; }
+        .action-btns button { background-color: transparent; border: 1px solid var(--border-color); color: var(--text-color); cursor: pointer; padding: 5px 10px; border-radius: 4px; }
+        .action-btns button:hover { background-color: var(--border-color); }
+
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; width: 100%; }
+        
+        #plotArea { width: 100%; height: 765px; background-color: var(--surface-color); margin-bottom: 5px; transition: height 0.3s;}
+
+        /* Aurecon Specific Footer */
+        .aurecon-footer { border: 2px solid black; display: flex; width: 100%; font-family: Arial, sans-serif; font-size: 11px; background: white; color: black; box-sizing: border-box; }
+        .f-col-1 { width: 35%; border-right: 1px solid black; display: flex; flex-direction: column; }
+        .f-row { border-bottom: 1px solid black; padding: 4px 8px; flex: 1; display: flex; align-items: center; }
+        .f-row:last-child { border-bottom: none; }
+        .f-row-split { display: flex; width: 100%; border-bottom: 1px solid black; flex: 1; }
+        .f-row-split:last-child { border-bottom: none; }
+        .f-half { width: 50%; padding: 4px 8px; display: flex; align-items: center; }
+        .f-half:first-child { border-right: 1px solid black; }
+        .f-col-2 { width: 30%; border-right: 1px solid black; display: flex; align-items: center; justify-content: center; padding: 10px; }
+        .f-col-3 { width: 35%; display: flex; }
+        .f-col-3-left { width: 80%; border-right: 1px solid black; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; font-weight: bold; font-size: 12px; }
+        .f-col-3-right { width: 20%; display: flex; flex-direction: column; }
+        .f-box-small { border-bottom: 1px solid black; flex: 1; padding: 2px 4px; display: flex; align-items: center; font-size: 10px;}
+        .f-box-small:last-child { border-bottom: none; }
+
+        /* Multitab Architecture CSS */
+        .tab-bar { 
+            display: flex; gap: 5px; margin-bottom: 10px; border-bottom: 2px solid var(--border-color); 
+            overflow-x: auto; padding: 0 5px; scrollbar-width: none; -ms-overflow-style: none; scroll-behavior: smooth;
+        }
+        .tab-bar::-webkit-scrollbar { display: none; }
+        .tab-btn { 
+            padding: 10px 20px; border: 1px solid var(--border-color); background: var(--surface-color); 
+            cursor: pointer; border-radius: 4px 4px 0 0; color: var(--text-color); font-weight: bold; 
+            margin-bottom: -2px; border-bottom: none; flex-shrink: 0;
+        }
+        .tab-btn.active { background: var(--accent-green); color: white; border-color: var(--accent-green); }
+        
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+        .tab-header-row { display: flex; align-items: center; gap: 15px; margin-bottom: 10px; }
+    </style>
+</head>
+<body data-theme="dark">
+
+<div class="container">
+    
+    <div class="header">
+        <h1><i class="fa-solid fa-chart-line"></i> TCC Plotter - Aurecon</h1>
+        <div class="header-actions">
+            <button class="iconset-btn" onclick="document.getElementById('importFile').click()" title="Import Settings"><i class="fa-solid fa-file-import fa-fw"></i></button>
+            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importDataJSON(event)">
+            <button class="iconset-btn" onclick="exportDataJSON()" title="Export Settings"><i class="fa-solid fa-file-export fa-fw"></i></button>
+            
+            <div class="header-divider"></div>
+            
+            <button class="iconset-btn plot-btn" id="generatePlotBtn" title="Generate TCC Plot"><i class="fa-solid fa-chart-line fa-fw"></i></button>
+            <button class="iconset-btn pdf-btn" id="generateReportBtn" onclick="generateReport()" title="Generate PDF Report"><i class="fa-solid fa-print fa-fw"></i></button>
+            
+            <div class="header-divider"></div>
+
+            <button class="iconset-btn theme-btn" id="themeBtn" title="Toggle Theme"><i class="fa-solid fa-sun fa-fw"></i></button>
+        </div>
+    </div>
+
+    <div class="section-card">
+        <h3 class="section-title">General Information</h3>
+        <div class="general-grid">
+            <div class="form-group"><label>Client</label><input type="text" id="g_client"></div>
+            <div class="form-group"><label>Project</label><input type="text" id="g_project"></div>
+            <div class="form-group"><label>Date</label>
+                <div class="date-wrapper">
+                    <input type="text" id="g_date" placeholder="DD/MM/YYYY" maxlength="10">
+                    <i class="fa-regular fa-calendar"></i><input type="date" id="g_date_picker">
+                </div>
+            </div>
+            <div class="form-group"><label>Job No.</label><input type="text" id="g_job"></div>
+            <div class="form-group"><label>Engineer</label><input type="text" id="g_eng"></div>
+            <div class="form-group"><label>Checker</label><input type="text" id="g_check"></div>
+            <div class="form-group"><label>Drawing Title</label><input type="text" id="g_title"></div>
+            <div class="form-group"><label>Drawing Subtitle</label><input type="text" id="g_subtitle"></div>
+            <div class="form-group"><label>Sheet No.</label><input type="text" id="g_sheet"></div>
+            <div class="form-group"><label>Rev No.</label><input type="text" id="g_rev"></div>
+        </div>
+    </div>
+
+    <div style="background:transparent; box-shadow:none; padding:0; margin-bottom: 20px;">
+        <div class="tab-bar" id="tabBar">
+            <button class="tab-btn" id="addNewTabBtn" onclick="addNewTab()" title="Add New Tab"><i class="fa-solid fa-plus"></i></button>
+        </div>
+        <div id="tabPanesContainer"></div>
+    </div>
+
+    <div class="section-card">
+        <div style="display:flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <button class="btn btn-secondary" onclick="navigateTab(-1)" style="padding: 5px 15px;" title="Previous Tab"><i class="fa-solid fa-arrow-left"></i></button>
+            
+            <div id="graph-button-area" style="display:flex; gap: 10px; justify-content: center; flex: 1;"></div>
+            
+            <button class="btn btn-secondary" onclick="navigateTab(1)" style="padding: 5px 15px;" title="Next Tab"><i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+        
+        <div id="plotArea"></div>
+        
+        <div class="aurecon-footer" style="margin-top: 20px;">
+            <div class="f-col-1">
+                <div class="f-row">CLIENT: <span id="f_client" style="margin-left:5px;">-</span></div>
+                <div class="f-row">PROJECT: <span id="f_project" style="margin-left:5px;">-</span></div>
+                <div class="f-row-split"><div class="f-half">DATE: <span id="f_date" style="margin-left:5px;">-</span></div><div class="f-half">ENGINEER: <span id="f_eng" style="margin-left:5px;">-</span></div></div>
+                <div class="f-row-split"><div class="f-half">AURECON JOB NO: <span id="f_job" style="margin-left:5px;">-</span></div><div class="f-half">CHECKED: <span id="f_check" style="margin-left:5px;">-</span></div></div>
+            </div>
+            <div class="f-col-2">
+                <svg id="aurecon-svg" width="100%" height="100%" viewBox="0 0 284 64" enable-background="new 0 0 30 30" xml:space="preserve" aria-labelledby="title desc" style="max-height:50px;">
+                    <title id="title">Aurecon - International Expert Consulting Engineers</title>
+                    <desc id="desc">Aurecon is the international leader in consulting engineering.</desc>
+                    <path fill="#79B843" d="M21.2,1.2c0,7.8,0.1,10.6-3,13.7c-2.3,2.3-6.2,3.1-9.1,2c-1-0.4-1.9-0.9-2.6-1.7c-3-3.1-2.7-8.4,0.4-11.5 C10.6-0.2,15.7,0,21.2,0L21.2,1.2L21.2,1.2z"></path>
+                    <path fill="#353D30" d="M74.9,58.5c3.3,2,8.2,3.1,12.2,3V20.7H73.8v26.9c-2.1,1.7-5.3,2.9-7.7,2.8c-3.3-0.1-3.9-1.8-4-5.1V20.8H48.7 v26.8c0,4.5,1,8.2,3.2,10.9s5.6,4.2,10.2,4.2C66.6,62.7,70.9,61.4,74.9,58.5z M106.1,23.8c-3.3-2-8.2-3.1-12.2-3v40.7h13.4V34.6 c1.7-1.6,5.2-3,9.9-2.8l2.6-11.8C112.8,19.3,107.6,22.7,106.1,23.8z M220.1,19.7c-13.4,0-21.3,9.2-21.3,21.4 c0,6.2,1.6,11.5,5.1,15.4c3.4,3.9,8.7,6.2,15.7,6.1c13.4,0,21.3-9.2,21.3-21.4c0-6.1-1.6-11.5-5.1-15.4S227.1,19.7,220.1,19.7 L220.1,19.7z M219.7,51.8c-5.5,0-7.1-4.9-7.1-10.9c0.1-5.9,1.8-10.5,7.4-10.5c5.5,0,7.1,4.7,7.1,10.7C227,47,225.2,51.8,219.7,51.8z M257.2,23.7c-3.3-2-8.2-3.1-12.2-3v40.8h13.4V34.6c2.1-1.7,5.3-2.9,7.7-2.8c3.3,0.1,3.9,1.8,4,5.1v24.6h13.4V34.6 c0-4.5-1-8.2-3.2-10.9s-5.6-4.2-10.2-4.2C265.6,19.6,261.3,20.9,257.2,23.7L257.2,23.7z M143.4,51.7c-4.5-0.1-8.6-2.4-9.7-6.8h25.5 v-4c0-5.7-0.8-11.5-5-16c-3.1-3.4-7.7-5.4-13-5.4c-12.8,0-21.6,8.6-21.6,21.5c0,6.6,2.1,12,5.9,15.8c3.8,3.7,9.2,5.8,15.8,5.8 c7.5,0,13.4-2,17.6-3.7l-2.8-9.5C150.3,51.1,145.9,51.8,143.4,51.7L143.4,51.7z M140.4,30.2c3.6,0,5.4,2.8,5.6,5.9h-12.2 C134.5,32.8,136.9,30.2,140.4,30.2z M185.4,51.9c-5.3-0.1-8.5-3.6-8.6-10.8c0.1-6.8,3.1-10.6,9.1-10.6c2.1,0,4.6,0.4,9.5,2.4 l2.2-10.3c0,0-5.7-3-13.3-3c-6.6,0-12,2.1-15.7,6s-5.7,9.4-5.7,16.1c0,6.5,1.9,11.8,5.5,15.3c3.6,3.6,8.7,5.5,15,5.5h0.1 c4.3,0,8.5-0.4,14.9-3.3c-0.5-1.8-2.3-7.5-2.9-9.8C192.4,50.8,188.8,51.9,185.4,51.9z M45.8,61.4c-3.5-4.1-3.8-9.9-3.8-14.2V20.8 H24.4c-7.2,0-13.8,2.2-18.6,7C2.2,31.4,0.2,36.6,0,41.7v1.1c0.1,5.6,2,10.8,5.7,14.6c3.6,3.6,8.4,5.4,13.6,5.4h1.2 c4.3,0,8.5-1.2,13-4.3c3.3,2,8.2,3.2,12.2,3.1v-0.2H45.8L45.8,61.4z M27.7,47.7c-2.3,2.3-6.2,3.1-9.1,2c-1-0.3-1.9-0.9-2.6-1.7 c-3-3.1-2.7-8.4,0.4-11.5c3.8-3.9,8.9-3.7,14.4-3.7V34C30.6,41.8,30.7,44.6,27.7,47.7L27.7,47.7z"></path>
+                </svg>
+            </div>
+            <div class="f-col-3">
+                <div class="f-col-3-left"><div id="f_title">DIAGRAM OC-1</div><div id="f_subtitle" style="margin-top: 5px;">GRID-SUPPLIED THREE PHASE FAULT</div></div>
+                <div class="f-col-3-right">
+                    <div class="f-box-small">SHT NO.</div><div class="f-box-small" id="f_sheet" style="font-weight:bold;">1</div>
+                    <div class="f-box-small">REV NO.</div><div class="f-box-small" id="f_rev" style="font-weight:bold;">1</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    /* ========================================================
+       NATIVE SCROLL DECOUPLING FOR NUMBER INPUTS
+    ======================================================== */
+    document.addEventListener('wheel', function(e) {
+        if (document.activeElement && document.activeElement.type === 'number') { document.activeElement.blur(); }
+    });
+
+    /* =========================
+       STATE MANAGEMENT
+    ========================= */
+    let appState = { deletedMarkers: [], markerPos: {}, layoutRange: {} };
+    let currentMode = 'inspect'; 
+    let isPdfMode = false;
+    let isBatchUpdating = false; 
+    
+    // Multi-tab architecture state
+    let tabsList = [];
+    let activeTabId = null;
+    let tabsCounter = 0;
+    
+    let isMasterConfig = false;
+    let isMasterIncludeRelays = false;
+    let globalIncludeRelaysState = true; 
+    
+    let globalTabClipboard = null; 
+    let clipboardRelayData = null; 
+    
+    const colors = ['#ff4d4d', '#4da6ff', '#4dff4d', '#ffcc00', '#ff4dff', '#00e6e6', '#e6005c'];
+    const faultColors = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#f032e6', '#46f0f0'];
+
+    /* =========================
+       THEME TOGGLE
+    ========================= */
+    const themeBtn = document.getElementById('themeBtn');
+    let isDark = true;
+    themeBtn.addEventListener('click', () => {
+        isDark = !isDark;
+        document.body.setAttribute('data-theme', isDark ? 'dark' : 'light');
+        themeBtn.innerHTML = isDark ? '<i class="fa-solid fa-sun fa-fw"></i>' : '<i class="fa-solid fa-moon fa-fw"></i>';
+        if (document.getElementById('plotArea').data) generatePlot(); 
+    });
+
+    /* =========================
+       DATE FORMATTING
+    ========================= */
+    const dateInput = document.getElementById('g_date');
+    dateInput.addEventListener('input', function() {
+        let val = this.value.replace(/\D/g, ''); 
+        if (val.length > 8) val = val.substring(0, 8);
+        if (val.length >= 5) this.value = val.substring(0, 2) + '/' + val.substring(2, 4) + '/' + val.substring(4, 8);
+        else if (val.length >= 3) this.value = val.substring(0, 2) + '/' + val.substring(2, 4);
+        else this.value = val;
+    });
+    document.getElementById('g_date_picker').addEventListener('change', function() {
+        if (!this.value) return; const [y, m, d] = this.value.split('-'); dateInput.value = `${d}/${m}/${y}`;
+    });
+
+    /* =========================
+       TAB ARCHITECTURE
+    ========================= */
+    const parameters = [
+        { id: 'actions', label: 'Actions', type: 'custom' }, { id: 'color', label: 'Curve Colour', type: 'color' },
+        { id: 'substation', label: 'Substation', type: 'text' }, { id: 'feeder', label: 'Feeder or Bay', type: 'text' },
+        { id: 'model', label: 'Relay Model', type: 'text' }, { id: 'devId', label: 'Device ID', type: 'text' },
+        { id: 'ct', label: 'CT Ratio', type: 'text' }, { id: 'sysKv', label: 'System Voltage (kV)', type: 'number', step: 'any' },
+        { id: 'curveType', label: 'IDMT Curve Type', type: 'select', options: ['IEC Standard Inverse', 'IEC Very Inverse', 'IEC Extremely Inverse', 'IEC Long Time Inverse', 'IEEE Moderately Inverse', 'IEEE Very Inverse', 'IEEE Extremely Inverse', 'Definite Time (DMT)'] },
+        { id: 'idmtPickup', label: 'IDMT Pickup (Primary A)', type: 'number', step: 'any' }, 
+        { id: 'tms', label: 'IDMT TMS / DMT Delay (s)', type: 'number', step: '0.05' },
+        { id: 'saturation', label: 'IDMT Saturation (x Pickup)', type: 'number', step: 'any' }, 
+        { id: 'minTrip', label: 'IDMT Minimum Trip Time (s)', type: 'number', step: '0.1' },
+        { id: 'dmt1Pickup', label: 'DMT-1 Pickup (Primary A)', type: 'number', step: 'any' }, { id: 'dmt1Time', label: 'DMT-1 Time Delay (s)', type: 'number', step: '0.1' },
+        { id: 'dmt2Pickup', label: 'DMT-2 Pickup (Primary A)', type: 'number', step: 'any' }, { id: 'dmt2Time', label: 'DMT-2 Time Delay (s)', type: 'number', step: '0.1' },
+        { id: 'maxCurrent', label: 'Maximum Current (Primary A)', type: 'number', step: 'any' }
+    ];
+
+    function addNewTab(loadedData = null) {
+        isBatchUpdating = true;
+        tabsCounter++;
+        const tId = tabsCounter;
+        const defaultName = loadedData ? loadedData.name : `Protection-${tId}`;
+        
+        tabsList.push({ id: tId, name: defaultName, relayCounter: 0, faultCounter: 0, history: [], historyIndex: -1 });
+
+        // Add Tab Button
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn';
+        btn.id = `tabBtn_${tId}`;
+        btn.innerText = defaultName;
+        btn.onclick = () => switchTab(tId);
+        const tabBar = document.getElementById('tabBar');
+        tabBar.insertBefore(btn, document.getElementById('addNewTabBtn'));
+
+        // Inject Tab Pane Framework
+        const panesContainer = document.getElementById('tabPanesContainer');
+        const pane = document.createElement('div');
+        pane.className = 'tab-pane';
+        pane.id = `pane_${tId}`;
+        
+        pane.innerHTML = `
+            <div class="section-card">
+                <div class="tab-header-row" style="justify-content: space-between;">
+                    <div class="form-group" style="width: 300px; max-width: 100%;">
+                        <label>Plot Name</label>
+                        <input type="text" id="tabNameInput_${tId}" value="${defaultName}" oninput="updateTabName(${tId}, this.value)">
+                    </div>
+                    <div class="form-group" style="flex:0 0 auto;">
+                        <label>&nbsp;</label>
+                        <div style="display:flex; gap:12px;">
+                            <button class="btn btn-secondary" onclick="copyTabRelays(${tId})" title="Copy Tab Relays" style="padding: 10px 15px;"><i class="fa-solid fa-copy"></i></button>
+                            <button class="btn btn-secondary" onclick="pasteTabRelays(${tId})" title="Paste Tab Relays" style="padding: 10px 15px;"><i class="fa-solid fa-paste"></i></button>
+                            <button class="btn btn-danger" onclick="deleteTab(${tId})" title="Delete This Tab" style="padding: 10px 15px;"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section-card" style="overflow-x: auto;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                    <h3 class="section-title" style="margin:0; border:none; padding:0;">Relay Settings</h3>
+                    <div style="display:flex; gap:15px; align-items:center;">
+                        <label style="font-size:13px; cursor:pointer;"><input type="checkbox" id="includeRelays_${tId}" checked onchange="handleIncludeRelaysChange(${tId})"> Include Table in PDF</label>
+                        <label style="font-size:13px; font-weight:bold; color:var(--accent-green); cursor:pointer;"><input type="checkbox" id="masterIncludeRelays_${tId}" onchange="toggleMasterIncludeRelays(this.checked)"> Include all</label>
+                    </div>
+                </div>
+                <hr style="border: 1px dashed var(--border-color); margin-top: 0; margin-bottom:15px;">
+                
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <button class="btn btn-success" onclick="addRelayColumn(${tId}); saveTabHistory(${tId});"><i class="fa-solid fa-plus"></i> Add Relay</button>
+                    <button class="btn btn-secondary" id="undoBtn_${tId}" onclick="undoRelaySettings(${tId})" title="Undo" disabled><i class="fa-solid fa-undo"></i></button>
+                    <button class="btn btn-secondary" id="redoBtn_${tId}" onclick="redoRelaySettings(${tId})" title="Redo" disabled><i class="fa-solid fa-redo"></i></button>
+                </div>
+                
+                <table class="relay-table" id="relayTable_${tId}">
+                    <thead><tr id="tableHeader_${tId}"><th class="param-col">Parameter</th></tr></thead>
+                    <tbody id="tableBody_${tId}"></tbody>
+                </table>
+            </div>
+
+            <div class="section-card" style="overflow-x: auto;">
+                <h3 class="section-title" id="faultHeader_${tId}">Fault Line - ${defaultName}</h3>
+                <button class="btn btn-success" onclick="addFaultRow(${tId})" style="margin-bottom: 15px;"><i class="fa-solid fa-plus"></i> Add Fault Line</button>
+                <table class="fault-table" id="faultTable_${tId}">
+                    <thead><tr><th>Fault Name</th><th>Ref. Voltage</th><th>Current (A)</th><th style="width: 200px;">Color</th><th style="width: 200px;">Line Style</th><th style="width: 80px; text-align:center;">Action</th></tr></thead>
+                    <tbody id="faultTableBody_${tId}"></tbody>
+                </table>
+            </div>
+
+            <div class="section-card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                    <h3 class="section-title" style="margin:0; border:none; padding:0;" id="configHeader_${tId}">Plot Configuration - ${defaultName}</h3>
+                    <div>
+                        <input type="checkbox" id="masterConfig_${tId}" onchange="toggleMasterConfig(this.checked)"> <label for="masterConfig_${tId}" style="font-size:14px; font-weight:bold; cursor:pointer; color:var(--accent-green);">Apply to all plots</label>
+                    </div>
+                </div>
+                <hr style="border: 1px dashed var(--border-color); margin-top: 0; margin-bottom:15px;">
+                
+                <h4 class="section-subtitle">Voltage References</h4>
+                <div class="settings-grid">
+                    <div class="form-group"><label style="color:var(--accent-green)">Primary Plot kV (Req.)</label><input type="number" id="g_plot_kv_${tId}" value="11" step="any" onchange="handleConfigChange(${tId})"></div>
+                    <div class="form-group"><label>Secondary Plot kV (Opt.)</label><input type="number" id="g_plot_kv_2_${tId}" step="any" placeholder="e.g. 3.3" onchange="handleConfigChange(${tId})"></div>
+                    <div class="form-group"><label>Tertiary Plot kV (Opt.)</label><input type="number" id="g_plot_kv_3_${tId}" step="any" placeholder="e.g. 0.415" onchange="handleConfigChange(${tId})"></div>
+                    <div class="form-group"><label>Manual Range Ref.</label><select id="g_xrange_ref_${tId}" onchange="handleConfigChange(${tId})"><option value="Primary">Primary</option></select></div>
+                </div>
+
+                <h4 class="section-subtitle">Range Limits</h4>
+                <div class="settings-grid">
+                    <div class="form-group"><label>Manual X Min (A)</label><input type="number" id="g_xmin_${tId}" step="any" placeholder="Auto" onchange="handleConfigChange(${tId})"></div>
+                    <div class="form-group"><label>Manual X Max (A)</label><input type="number" id="g_xmax_${tId}" step="any" placeholder="Auto" onchange="handleConfigChange(${tId})"></div>
+                    <div class="form-group"><label>Manual Y Min (s)</label><input type="number" id="g_ymin_${tId}" step="any" placeholder="0.01" onchange="handleConfigChange(${tId})"></div>
+                    <div class="form-group"><label>Manual Y Max (s)</label><input type="number" id="g_ymax_${tId}" step="any" placeholder="1000" onchange="handleConfigChange(${tId})"></div>
+                </div>
+            </div>
+        `;
+        panesContainer.appendChild(pane);
+
+        initTable(tId);
+        
+        if (loadedData) {
+            if(loadedData.config) Object.keys(loadedData.config).forEach(k => { if(document.getElementById(`${k}_${tId}`)) document.getElementById(`${k}_${tId}`).value = loadedData.config[k]; });
+            if(loadedData.relays) loadedData.relays.forEach(r => addRelayColumn(tId, r));
+            if(loadedData.faults) loadedData.faults.forEach(f => addFaultRow(tId, f));
+            updateDynamicDropdowns(tId);
+        } else {
+            if(isMasterConfig && activeTabId) syncConfigToAll(activeTabId);
+            addRelayColumn(tId);
+        }
+        
+        if (isMasterConfig) {
+            document.getElementById(`masterConfig_${tId}`).checked = true;
+            document.getElementById(`configHeader_${tId}`).innerText = "Master Plot Configuration";
+        }
+        
+        if (isMasterIncludeRelays) {
+            document.getElementById(`masterIncludeRelays_${tId}`).checked = true;
+            document.getElementById(`includeRelays_${tId}`).checked = globalIncludeRelaysState;
+        } else if (loadedData && loadedData.config && loadedData.config.includeRelays !== undefined) {
+            document.getElementById(`includeRelays_${tId}`).checked = loadedData.config.includeRelays;
+        }
+
+        isBatchUpdating = false;
+        saveTabHistory(tId);
+        switchTab(tId);
+    }
+
+    function switchTab(tId, silent = false) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        
+        const btn = document.getElementById(`tabBtn_${tId}`);
+        btn.classList.add('active');
+        document.getElementById(`pane_${tId}`).classList.add('active');
+        
+        if (!silent) {
+            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        } else {
+            const tabBar = document.getElementById('tabBar');
+            tabBar.scrollTo({ left: btn.offsetLeft - tabBar.clientWidth / 2 + btn.clientWidth / 2, behavior: 'smooth' });
+        }
+        
+        activeTabId = tId;
+        generatePlot();
+    }
+
+    function updateTabName(tId, newName) {
+        const tab = tabsList.find(t => t.id === tId);
+        if(tab) tab.name = newName;
+        document.getElementById(`tabBtn_${tId}`).innerText = newName;
+        document.getElementById(`faultHeader_${tId}`).innerText = `Fault Line - ${newName}`;
+        if (!isMasterConfig) document.getElementById(`configHeader_${tId}`).innerText = `Plot Configuration - ${newName}`;
+        
+        if(tId === activeTabId) generatePlot();
+    }
+
+    function navigateTab(direction) {
+        if (tabsList.length === 0) return;
+        let currentIndex = tabsList.findIndex(t => t.id === activeTabId);
+        let nextIndex = currentIndex + direction;
+        
+        if (nextIndex < 0) nextIndex = tabsList.length - 1;
+        if (nextIndex >= tabsList.length) nextIndex = 0;
+        
+        switchTab(tabsList[nextIndex].id, true);
+    }
+
+    function deleteTab(tId) {
+        if (tabsList.length <= 1) {
+            alert("Cannot delete the last remaining tab.");
+            return;
+        }
+        
+        if (confirm("Are you sure you want to delete this tab and all its settings?")) {
+            document.getElementById(`tabBtn_${tId}`).remove();
+            document.getElementById(`pane_${tId}`).remove();
+            
+            const index = tabsList.findIndex(t => t.id === tId);
+            tabsList.splice(index, 1);
+            
+            if (activeTabId === tId) {
+                const nextTabToSelect = tabsList[index] || tabsList[index - 1];
+                if (nextTabToSelect) switchTab(nextTabToSelect.id);
+            }
+        }
+    }
+
+    /* =========================
+       UNDO / REDO ENGINE
+    ========================= */
+    function saveTabHistory(tId) {
+        if (isBatchUpdating) return;
+        const tab = tabsList.find(t => t.id === tId);
+        if (!tab) return;
+        
+        let currentState = { relayCounter: tab.relayCounter, relays: [] };
+        
+        for (let i = 1; i <= tab.relayCounter; i++) {
+            if (document.getElementById(`th_relay_${i}_${tId}`)) {
+                let rData = { _id: i };
+                parameters.forEach(p => { 
+                    if (p.id !== 'actions') {
+                        let el = document.getElementById(`${p.id}_${i}_${tId}`);
+                        if (el) rData[p.id] = el.value;
+                    }
+                });
+                currentState.relays.push(rData);
+            }
+        }
+        
+        if (tab.historyIndex < tab.history.length - 1) {
+            tab.history = tab.history.slice(0, tab.historyIndex + 1);
+        }
+        
+        if (tab.history.length > 0) {
+            let lastState = tab.history[tab.history.length - 1];
+            if (JSON.stringify(lastState) === JSON.stringify(currentState)) return;
+        }
+        
+        tab.history.push(currentState);
+        tab.historyIndex++;
+        
+        if (tab.history.length > 50) {
+            tab.history.shift();
+            tab.historyIndex--;
+        }
+        
+        updateUndoRedoButtons(tId);
+    }
+
+    function updateUndoRedoButtons(tId) {
+        const tab = tabsList.find(t => t.id === tId);
+        if (!tab) return;
+        const undoBtn = document.getElementById(`undoBtn_${tId}`);
+        const redoBtn = document.getElementById(`redoBtn_${tId}`);
+        if (undoBtn) undoBtn.disabled = tab.historyIndex <= 0;
+        if (redoBtn) redoBtn.disabled = tab.historyIndex >= tab.history.length - 1;
+    }
+
+    function undoRelaySettings(tId) {
+        const tab = tabsList.find(t => t.id === tId);
+        if (!tab || tab.historyIndex <= 0) return;
+        tab.historyIndex--;
+        applyTabHistory(tId, tab.history[tab.historyIndex]);
+    }
+
+    function redoRelaySettings(tId) {
+        const tab = tabsList.find(t => t.id === tId);
+        if (!tab || tab.historyIndex >= tab.history.length - 1) return;
+        tab.historyIndex++;
+        applyTabHistory(tId, tab.history[tab.historyIndex]);
+    }
+
+    function applyTabHistory(tId, state) {
+        isBatchUpdating = true;
+        const tab = tabsList.find(t => t.id === tId);
+        
+        for (let i = 1; i <= tab.relayCounter; i++) {
+            const th = document.getElementById(`th_relay_${i}_${tId}`);
+            if(th) th.remove(); 
+            document.querySelectorAll(`.td_relay_${i}_${tId}`).forEach(el => el.remove()); 
+        }
+        
+        tab.relayCounter = state.relayCounter;
+        
+        state.relays.forEach(rState => {
+            addRelayColumn(tId, rState, rState._id);
+        });
+        
+        isBatchUpdating = false;
+        updateUndoRedoButtons(tId);
+        generatePlot();
+    }
+
+    /* =========================
+       TAB COPY/PASTE LOGIC
+    ========================= */
+    function copyTabRelays(sourceId) {
+        const sourceTab = tabsList.find(t => t.id === sourceId);
+        let copyData = [];
+        for (let i = 1; i <= sourceTab.relayCounter; i++) {
+            if(document.getElementById(`th_relay_${i}_${sourceId}`)) {
+                let rData = {};
+                parameters.forEach(p => { 
+                    if (p.id !== 'actions') rData[p.id] = document.getElementById(`${p.id}_${i}_${sourceId}`).value; 
+                });
+                copyData.push(rData);
+            }
+        }
+        globalTabClipboard = copyData;
+    }
+
+    function pasteTabRelays(targetId) {
+        if (!globalTabClipboard) return;
+        isBatchUpdating = true;
+        
+        const targetTab = tabsList.find(t => t.id === targetId);
+        for (let i = 1; i <= targetTab.relayCounter; i++) {
+            if(document.getElementById(`th_relay_${i}_${targetId}`)) removeRelay(targetId, i);
+        }
+        targetTab.relayCounter = 0;
+        
+        globalTabClipboard.forEach(rData => {
+            addRelayColumn(targetId, rData);
+        });
+        
+        isBatchUpdating = false;
+        saveTabHistory(targetId);
+        if(activeTabId === targetId) generatePlot();
+    }
+
+    /* =========================
+       MASTER CONFIGURATION LOGIC
+    ========================= */
+    function toggleMasterConfig(isChecked) {
+        isMasterConfig = isChecked;
+        tabsList.forEach(t => {
+            const cb = document.getElementById(`masterConfig_${t.id}`);
+            if(cb) cb.checked = isChecked;
+            const header = document.getElementById(`configHeader_${t.id}`);
+            if(header) header.innerText = isChecked ? "Master Plot Configuration" : `Plot Configuration - ${t.name}`;
+        });
+        if (isChecked && activeTabId) syncConfigToAll(activeTabId);
+    }
+
+    function syncConfigToAll(sourceId) {
+        const fields = ['g_plot_kv', 'g_plot_kv_2', 'g_plot_kv_3', 'g_xrange_ref', 'g_xmin', 'g_xmax', 'g_ymin', 'g_ymax'];
+        fields.forEach(field => {
+            const srcEl = document.getElementById(`${field}_${sourceId}`);
+            if(srcEl) {
+                const srcVal = srcEl.value;
+                tabsList.forEach(t => {
+                    if (t.id !== sourceId) {
+                        const targetEl = document.getElementById(`${field}_${t.id}`);
+                        if(targetEl) targetEl.value = srcVal;
+                    }
+                });
+            }
+        });
+        tabsList.forEach(t => updateDynamicDropdowns(t.id));
+    }
+
+    function handleConfigChange(tId) {
+        if (!appState.layoutRange) appState.layoutRange = {};
+        appState.layoutRange[tId] = null; // Clear saved pan state to apply new manual ranges
+        if(isMasterConfig) syncConfigToAll(tId);
+        updateDynamicDropdowns(tId);
+        if(tId === activeTabId) generatePlot();
+    }
+    
+    // Relay PDF Sync Logic
+    function toggleMasterIncludeRelays(isChecked) {
+        isMasterIncludeRelays = isChecked;
+        if(isChecked && activeTabId) {
+            const sourceVal = document.getElementById(`includeRelays_${activeTabId}`).checked;
+            globalIncludeRelaysState = sourceVal;
+            tabsList.forEach(t => {
+                const el = document.getElementById(`includeRelays_${t.id}`);
+                if (el) el.checked = sourceVal;
+            });
+        }
+        tabsList.forEach(t => {
+            const masterEl = document.getElementById(`masterIncludeRelays_${t.id}`);
+            if (masterEl) masterEl.checked = isChecked;
+        });
+    }
+
+    function handleIncludeRelaysChange(tId) {
+        const isChecked = document.getElementById(`includeRelays_${tId}`).checked;
+        if (isMasterIncludeRelays) {
+            globalIncludeRelaysState = isChecked;
+            tabsList.forEach(t => {
+                const el = document.getElementById(`includeRelays_${t.id}`);
+                if (el && t.id !== tId) el.checked = isChecked;
+            });
+        }
+    }
+
+    /* =========================
+       DYNAMIC RELAY TABLE ENGINE
+    ========================= */
+    function initTable(tId) {
+        document.getElementById(`tableHeader_${tId}`).innerHTML = '<th class="param-col">Parameter</th>';
+        const tbody = document.getElementById(`tableBody_${tId}`);
+        tbody.innerHTML = '';
+        parameters.forEach(p => {
+            const tr = document.createElement('tr'); tr.id = `row_${p.id}_${tId}`;
+            const tdLabel = document.createElement('td'); tdLabel.className = 'param-col'; tdLabel.textContent = p.label;
+            tr.appendChild(tdLabel); tbody.appendChild(tr);
+        });
+    }
+
+    function updateFieldStates(tId, rIdx) {
+        const curveTypeEl = document.getElementById(`curveType_${rIdx}_${tId}`);
+        if (!curveTypeEl) return;
+        const isDMT = curveTypeEl.value === 'Definite Time (DMT)';
+        ['saturation', 'minTrip'].forEach(f => {
+            const el = document.getElementById(`${f}_${rIdx}_${tId}`);
+            if (el) {
+                el.disabled = isDMT;
+                el.style.opacity = isDMT ? '0.4' : '1';
+                el.style.backgroundColor = isDMT ? 'var(--header-bg)' : 'var(--input-bg)';
+            }
+        });
+    }
+
+    function addRelayColumn(tId, data = null, forceIndex = null) {
+        const tab = tabsList.find(t => t.id === tId);
+        let rIdx;
+        if (forceIndex !== null) {
+            rIdx = forceIndex;
+        } else {
+            tab.relayCounter++; 
+            rIdx = tab.relayCounter;
+        }
+        
+        const th = document.createElement('th'); th.id = `th_relay_${rIdx}_${tId}`;
+        document.getElementById(`tableHeader_${tId}`).appendChild(th);
+
+        const typical = {
+            substation: 'Main Sub', feeder: 'Feeder ' + rIdx, model: 'SEL-751', devId: 'R' + rIdx, ct: '400/1', sysKv: 11, curveType: 'IEC Standard Inverse', idmtPickup: 400 * rIdx,
+            tms: (0.1 * rIdx).toFixed(2), saturation: 20, minTrip: 0.02, dmt1Pickup: 2000 * rIdx, dmt1Time: 0.5, dmt2Pickup: '', dmt2Time: '', maxCurrent: 10000
+        };
+
+        parameters.forEach(p => {
+            const tr = document.getElementById(`row_${p.id}_${tId}`); 
+            const td = document.createElement('td'); td.className = `td_relay_${rIdx}_${tId}`;
+            
+            if (p.id === 'actions') {
+                td.innerHTML = `<div class="action-btns"><button onclick="copyRelayData(${tId}, ${rIdx})" title="Copy Single Relay Values"><i class="fa-solid fa-copy"></i></button><button onclick="pasteRelayData(${tId}, ${rIdx})" title="Paste Single Relay Values"><i class="fa-solid fa-paste"></i></button></div>`;
+            } else if (p.type === 'select') {
+                let input = document.createElement('select'); input.id = `${p.id}_${rIdx}_${tId}`;
+                p.options.forEach(opt => { let option = document.createElement('option'); option.value = opt; option.textContent = opt; input.appendChild(option); });
+                input.value = data && data[p.id] !== undefined ? data[p.id] : (typical[p.id] || p.options[0]); 
+                
+                if (p.id === 'curveType') {
+                    input.addEventListener('change', () => { 
+                        updateFieldStates(tId, rIdx); 
+                        if (!isBatchUpdating) { generatePlot(); saveTabHistory(tId); } 
+                    });
+                } else {
+                    input.addEventListener('change', () => { if (!isBatchUpdating) { generatePlot(); saveTabHistory(tId); } });
+                }
+                td.appendChild(input);
+            } else {
+                let input = document.createElement('input'); input.type = p.type; input.id = `${p.id}_${rIdx}_${tId}`;
+                if (p.step) input.step = p.step;
+                
+                if (p.id === 'color') {
+                    input.value = data && data[p.id] ? data[p.id] : colors[(rIdx - 1) % colors.length];
+                } else {
+                    if (data && data[p.id] !== undefined) {
+                        input.value = data[p.id];
+                    } else if (typical[p.id] !== undefined) {
+                        input.value = typical[p.id];
+                    }
+                }
+                
+                if (p.id === 'feeder' || p.id === 'devId') input.addEventListener('input', () => updateColumnHeader(tId, rIdx));
+                input.addEventListener('change', () => { if (!isBatchUpdating) { generatePlot(); saveTabHistory(tId); } });
+                td.appendChild(input);
+            }
+            tr.appendChild(td);
+        });
+        
+        updateColumnHeader(tId, rIdx);
+        updateFieldStates(tId, rIdx);
+    }
+
+    function removeRelay(tId, rIdx) { 
+        const th = document.getElementById(`th_relay_${rIdx}_${tId}`);
+        if(th) th.remove(); 
+        document.querySelectorAll(`.td_relay_${rIdx}_${tId}`).forEach(el => el.remove()); 
+        
+        if(!isBatchUpdating) {
+            saveTabHistory(tId);
+            if(tId === activeTabId) generatePlot();
+        }
+    }
+
+    function updateColumnHeader(tId, rIdx) {
+        const feeder = document.getElementById(`feeder_${rIdx}_${tId}`)?.value || ''; 
+        const devId = document.getElementById(`devId_${rIdx}_${tId}`)?.value || '';
+        const th = document.getElementById(`th_relay_${rIdx}_${tId}`);
+        if(th) th.innerHTML = `${(feeder + ' ' + devId).trim() || `Relay ${rIdx}`} <i class="fa-solid fa-trash" style="cursor:pointer; color:#ff4d4d; float:right;" onclick="removeRelay(${tId}, ${rIdx})"></i>`;
+    }
+
+    // Single Relay Copy/Paste
+    function copyRelayData(tId, rIdx) { clipboardRelayData = {}; parameters.forEach(p => { if (p.id !== 'actions' && p.id !== 'color') clipboardRelayData[p.id] = document.getElementById(`${p.id}_${rIdx}_${tId}`).value; }); }
+    function pasteRelayData(tId, rIdx) {
+        if (!clipboardRelayData) return;
+        isBatchUpdating = true;
+        parameters.forEach(p => { 
+            if (p.id !== 'actions' && p.id !== 'color') { 
+                const el = document.getElementById(`${p.id}_${rIdx}_${tId}`); 
+                if(el) { 
+                    el.value = clipboardRelayData[p.id]; 
+                    el.dispatchEvent(new Event('input')); 
+                    el.dispatchEvent(new Event('change'));
+                } 
+            } 
+        });
+        isBatchUpdating = false;
+        saveTabHistory(tId);
+        generatePlot();
+    }
+
+    /* =========================
+       DYNAMIC CONFIGS & FAULTS
+    ========================= */
+    function updateDynamicDropdowns(tId) {
+        const p1 = document.getElementById(`g_plot_kv_${tId}`)?.value || '';
+        const p2 = document.getElementById(`g_plot_kv_2_${tId}`)?.value || '';
+        const p3 = document.getElementById(`g_plot_kv_3_${tId}`)?.value || '';
+        
+        let optionsHtml = `<option value="Primary">Primary</option>`;
+        if (p2) optionsHtml += `<option value="Secondary">Secondary</option>`;
+        if (p3) optionsHtml += `<option value="Tertiary">Tertiary</option>`;
+
+        const rangeRefSel = document.getElementById(`g_xrange_ref_${tId}`);
+        if(rangeRefSel) {
+            const currRange = rangeRefSel.value;
+            rangeRefSel.innerHTML = optionsHtml;
+            if (Array.from(rangeRefSel.options).some(o => o.value === currRange)) rangeRefSel.value = currRange;
+        }
+
+        const tab = tabsList.find(t => t.id === tId);
+        for(let i=1; i<=tab.faultCounter; i++) {
+            const sel = document.getElementById(`faultRef_${i}_${tId}`);
+            if(sel) {
+                const curVal = sel.value;
+                sel.innerHTML = `<option value="Primary">Primary (${p1}kV)</option>`;
+                if(p2) sel.innerHTML += `<option value="Secondary">Secondary (${p2}kV)</option>`;
+                if(p3) sel.innerHTML += `<option value="Tertiary">Tertiary (${p3}kV)</option>`;
+                if(Array.from(sel.options).some(o => o.value === curVal)) sel.value = curVal;
+            }
+        }
+    }
+
+    function addFaultRow(tId, data = null) {
+        const tab = tabsList.find(t => t.id === tId);
+        tab.faultCounter++; const fIdx = tab.faultCounter;
+        
+        const p1 = document.getElementById(`g_plot_kv_${tId}`)?.value || '';
+        const p2 = document.getElementById(`g_plot_kv_2_${tId}`)?.value || '';
+        const p3 = document.getElementById(`g_plot_kv_3_${tId}`)?.value || '';
+        const assignColor = data ? data.color : faultColors[(fIdx - 1) % faultColors.length];
+
+        const tr = document.createElement('tr'); tr.id = `faultRow_${fIdx}_${tId}`;
+        tr.innerHTML = `
+            <td><input type="text" id="faultName_${fIdx}_${tId}" value="${data ? data.name : 'Fault ' + fIdx}" onchange="generatePlot()"></td>
+            <td>
+                <select id="faultRef_${fIdx}_${tId}" onchange="generatePlot()">
+                    <option value="Primary" ${data && data.ref === 'Primary' ? 'selected' : ''}>Primary (${p1}kV)</option>
+                    ${p2 ? `<option value="Secondary" ${data && data.ref === 'Secondary' ? 'selected' : ''}>Secondary (${p2}kV)</option>` : ''}
+                    ${p3 ? `<option value="Tertiary" ${data && data.ref === 'Tertiary' ? 'selected' : ''}>Tertiary (${p3}kV)</option>` : ''}
+                </select>
+            </td>
+            <td><input type="number" id="faultCurrent_${fIdx}_${tId}" value="${data ? data.current : ''}" step="any" placeholder="Amps" onchange="generatePlot()"></td>
+            <td><input type="color" id="faultColor_${fIdx}_${tId}" value="${assignColor}" onchange="document.getElementById('faultStyle_${fIdx}_${tId}').style.color = this.value; generatePlot()"></td>
+            <td>
+                <select id="faultStyle_${fIdx}_${tId}" style="color: ${assignColor}; font-family: 'Courier New', Courier, monospace; font-size: 12px; font-weight: bold; width: 100%;" onchange="generatePlot()">
+                    <option value="dash" style="color: var(--text-color); font-weight: normal;" ${data && data.style === 'dash' ? 'selected' : (!data ? 'selected' : '')}>▬▬▬&nbsp;&nbsp;▬▬▬&nbsp;&nbsp;▬▬▬&nbsp;&nbsp;▬▬▬&nbsp;&nbsp;▬▬▬</option>
+                    <option value="solid" style="color: var(--text-color); font-weight: normal;" ${data && data.style === 'solid' ? 'selected' : ''}>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬</option>
+                    <option value="dot" style="color: var(--text-color); font-weight: normal;" ${data && data.style === 'dot' ? 'selected' : ''}>•&nbsp;•&nbsp;•&nbsp;•&nbsp;•&nbsp;•&nbsp;•&nbsp;•&nbsp;•&nbsp;•&nbsp;•&nbsp;•</option>
+                </select>
+            </td>
+            <td style="text-align:center;"><button class="btn btn-danger" onclick="removeFaultRow(${tId}, ${fIdx})" style="padding: 6px 10px;"><i class="fa-solid fa-trash"></i></button></td>
+        `;
+        document.getElementById(`faultTableBody_${tId}`).appendChild(tr);
+    }
+
+    function removeFaultRow(tId, fIdx) { const el = document.getElementById(`faultRow_${fIdx}_${tId}`); if(el) el.remove(); if(tId === activeTabId) generatePlot(); }
+
+    /* =========================
+       JSON DATA IO FUNCTIONS
+    ========================= */
+    function exportDataJSON() {
+        let exportObj = { 
+            general: {}, 
+            isMasterConfig: isMasterConfig, 
+            isMasterIncludeRelays: isMasterIncludeRelays,
+            tabs: [], 
+            appState: appState 
+        };
+        ['client','project','date','job','eng','check','title','subtitle','sheet','rev'].forEach(id => { exportObj.general[id] = document.getElementById('g_' + id).value; });
+        
+        tabsList.forEach(tab => {
+            const tId = tab.id;
+            const tabData = { id: tId, name: tab.name, config: {}, relays: [], faults: [] };
+            ['plot_kv','plot_kv_2','plot_kv_3','xrange_ref','xmin','xmax','ymin','ymax'].forEach(f => { tabData.config[`g_${f}`] = document.getElementById(`g_${f}_${tId}`)?.value || ''; });
+            
+            tabData.config.includeRelays = document.getElementById(`includeRelays_${tId}`)?.checked ?? true;
+            
+            for (let i = 1; i <= tab.relayCounter; i++) {
+                if (document.getElementById(`color_${i}_${tId}`)) {
+                    let rData = {}; parameters.forEach(p => { if (p.id !== 'actions') rData[p.id] = document.getElementById(`${p.id}_${i}_${tId}`).value; });
+                    tabData.relays.push(rData);
+                }
+            }
+            for (let i = 1; i <= tab.faultCounter; i++) {
+                if (document.getElementById(`faultName_${i}_${tId}`)) {
+                    tabData.faults.push({
+                        name: document.getElementById(`faultName_${i}_${tId}`).value, ref: document.getElementById(`faultRef_${i}_${tId}`).value,
+                        current: document.getElementById(`faultCurrent_${i}_${tId}`).value, color: document.getElementById(`faultColor_${i}_${tId}`).value, style: document.getElementById(`faultStyle_${i}_${tId}`).value
+                    });
+                }
+            }
+            exportObj.tabs.push(tabData);
+        });
+
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+        const dlAnchor = document.createElement('a'); dlAnchor.setAttribute("href", dataStr); dlAnchor.setAttribute("download", "TCC_Settings.json"); dlAnchor.click();
+    }
+
+    function importDataJSON(event) {
+        const file = event.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = JSON.parse(e.target.result);
+                if(data.general) Object.keys(data.general).forEach(k => { if(document.getElementById('g_'+k)) document.getElementById('g_'+k).value = data.general[k]; });
+                
+                // Clear UI State
+                document.getElementById('tabBar').innerHTML = '<button class="tab-btn" id="addNewTabBtn" onclick="addNewTab()" title="Add New Tab"><i class="fa-solid fa-plus"></i></button>';
+                document.getElementById('tabPanesContainer').innerHTML = '';
+                tabsList = []; tabsCounter = 0; activeTabId = null;
+                
+                isMasterConfig = data.isMasterConfig || false;
+                isMasterIncludeRelays = data.isMasterIncludeRelays || false;
+                globalTabClipboard = null;
+                
+                if(data.tabs && data.tabs.length > 0) {
+                    data.tabs.forEach(tabObj => addNewTab(tabObj));
+                } else {
+                    addNewTab(); // Fallback
+                }
+
+                appState = data.appState || { deletedMarkers: [], markerPos: {}, layoutRange: {} };
+                if(tabsList.length > 0) switchTab(tabsList[0].id);
+            } catch (err) { alert("Invalid JSON file"); }
+        };
+        reader.readAsText(file); event.target.value = ""; 
+    }
+
+    /* =========================
+       MATHS CURVES ENGINE
+    ========================= */
+    const curvesParams = {
+        'IEC Standard Inverse': { type: 'iec', k: 0.14, alpha: 0.02 }, 'IEC Very Inverse': { type: 'iec', k: 13.5, alpha: 1.0 }, 'IEC Extremely Inverse': { type: 'iec', k: 80, alpha: 2.0 },
+        'IEC Long Time Inverse': { type: 'iec', k: 120, alpha: 1.0 }, 'IEEE Moderately Inverse': { type: 'ieee', A: 0.0515, p: 0.02, B: 0.114 },
+        'IEEE Very Inverse': { type: 'ieee', A: 19.61, p: 2.0, B: 0.491 }, 'IEEE Extremely Inverse': { type: 'ieee', A: 28.2, p: 2.0, B: 0.1217 }
+    };
+
+    function calcTimePoint(I_primary, r) {
+        if (r.maxCurrent !== Infinity && I_primary > r.maxCurrent) return Infinity;
+
+        let t_final = Infinity;
+        
+        if (r.curve === 'Definite Time (DMT)') {
+            if (r.idmtPickup !== Infinity && I_primary >= r.idmtPickup) {
+                t_final = r.tms; 
+            }
+        } else {
+            if (r.idmtPickup !== Infinity && I_primary >= r.idmtPickup * 1.0001) {
+                let calcI = Math.min(I_primary, r.idmtPickup * r.saturation);
+                const ratio = calcI / r.idmtPickup; const c = curvesParams[r.curve];
+                let t_idmt = c.type === 'iec' ? r.tms * (c.k / (Math.pow(ratio, c.alpha) - 1)) : r.tms * ((c.A / (Math.pow(ratio, c.p) - 1)) + c.B);
+                t_final = Math.max(t_idmt, r.minTrip);
+            }
+        }
+        
+        if (r.d1Pickup !== Infinity && I_primary >= r.d1Pickup) t_final = Math.min(t_final, r.d1Time);
+        if (r.d2Pickup !== Infinity && I_primary >= r.d2Pickup) t_final = Math.min(t_final, r.d2Time);
+        
+        return t_final;
+    }
+
+    document.getElementById('generatePlotBtn').addEventListener('click', () => {
+        generatePlot();
+    });
+
+    function generatePlot() {
+        if (!activeTabId) return;
+        const tab = tabsList.find(t => t.id === activeTabId);
+        
+        const plotKv = parseFloat(document.getElementById(`g_plot_kv_${activeTabId}`).value);
+        if (!plotKv) return;
+
+        let activePlotRelays = [];
+        for (let i = 1; i <= tab.relayCounter; i++) {
+            if (!document.getElementById(`color_${i}_${activeTabId}`)) continue; 
+            const sysKv = parseFloat(document.getElementById(`sysKv_${i}_${activeTabId}`).value);
+            if (!sysKv) continue;
+            const sf = sysKv / plotKv;
+            
+            let rawIdmt = document.getElementById(`idmtPickup_${i}_${activeTabId}`).value;
+            let parsedIdmt = rawIdmt === '' ? Infinity : parseFloat(rawIdmt) * sf;
+            if (isNaN(parsedIdmt)) parsedIdmt = Infinity;
+
+            let rawMax = document.getElementById(`maxCurrent_${i}_${activeTabId}`).value;
+            let parsedMax = rawMax === '' ? Infinity : parseFloat(rawMax) * sf;
+            if (isNaN(parsedMax)) parsedMax = Infinity;
+
+            activePlotRelays.push({
+                color: document.getElementById(`color_${i}_${activeTabId}`).value,
+                name: `${document.getElementById(`feeder_${i}_${activeTabId}`).value} ${document.getElementById(`devId_${i}_${activeTabId}`).value}`.trim() || `Relay ${i}`,
+                curve: document.getElementById(`curveType_${i}_${activeTabId}`).value, 
+                tms: parseFloat(document.getElementById(`tms_${i}_${activeTabId}`).value) || 1,
+                idmtPickup: parsedIdmt,
+                saturation: parseFloat(document.getElementById(`saturation_${i}_${activeTabId}`).value) || Infinity,
+                minTrip: parseFloat(document.getElementById(`minTrip_${i}_${activeTabId}`).value) || 0, 
+                d1Pickup: parseFloat(document.getElementById(`dmt1Pickup_${i}_${activeTabId}`).value) * sf || Infinity,
+                d1Time: parseFloat(document.getElementById(`dmt1Time_${i}_${activeTabId}`).value) || 0, 
+                d2Pickup: parseFloat(document.getElementById(`dmt2Pickup_${i}_${activeTabId}`).value) * sf || Infinity,
+                d2Time: parseFloat(document.getElementById(`dmt2Time_${i}_${activeTabId}`).value) || 0,
+                maxCurrent: parsedMax
+            });
+        }
+        renderPlotly(activePlotRelays, tab);
+    }
+
+    function renderPlotly(activePlotRelays, tab) {
+        const tId = tab.id;
+        if(activePlotRelays.length === 0) { Plotly.purge('plotArea'); return; }
+        
+        const plotKv = parseFloat(document.getElementById(`g_plot_kv_${tId}`).value);
+        const plotKv2 = parseFloat(document.getElementById(`g_plot_kv_2_${tId}`).value);
+        const plotKv3 = parseFloat(document.getElementById(`g_plot_kv_3_${tId}`).value);
+
+        let axesConfig = [{id: 'xaxis', kv: plotKv, name: 'Primary'}];
+        if (plotKv2) axesConfig.push({id: 'xaxis2', kv: plotKv2, name: 'Secondary'});
+        if (plotKv3) axesConfig.push({id: 'xaxis3', kv: plotKv3, name: 'Tertiary'});
+        
+        // Exact domain math to carve out physical space inside the plot for the extra axes
+        let spacePerAxisFrac = 0.055; // Compress the distance between axes
+        let extraAxesCount = axesConfig.length - 1;
+        let yDomainStart = extraAxesCount * spacePerAxisFrac;
+
+        let globalMinI = Infinity, globalMaxI = 0;
+        activePlotRelays.forEach(r => {
+            if (r.idmtPickup !== Infinity) globalMinI = Math.min(globalMinI, r.idmtPickup);
+            if (r.d1Pickup !== Infinity) globalMaxI = Math.max(globalMaxI, r.d1Pickup);
+            if (r.d2Pickup !== Infinity) globalMaxI = Math.max(globalMaxI, r.d2Pickup);
+        });
+        
+        // VISIBLE RANGE Math (For Initial Layout)
+        let visibleXMinLog = Math.floor(Math.log10(globalMinI === Infinity ? 100 : globalMinI)); 
+        let visibleXMaxLog = Math.ceil(Math.log10(globalMaxI === 0 ? Math.pow(10, visibleXMinLog+2) : globalMaxI)); 
+        if(visibleXMaxLog <= visibleXMinLog) visibleXMaxLog = visibleXMinLog + 1;
+
+        let manXMin = parseFloat(document.getElementById(`g_xmin_${tId}`).value); 
+        let manXMax = parseFloat(document.getElementById(`g_xmax_${tId}`).value);
+        let manYMin = parseFloat(document.getElementById(`g_ymin_${tId}`).value) || 0.01; 
+        let manYMax = parseFloat(document.getElementById(`g_ymax_${tId}`).value) || 1000;
+
+        let xRef = document.getElementById(`g_xrange_ref_${tId}`).value;
+        let refKvObj = axesConfig.find(a => a.name === xRef);
+        let refKv = refKvObj ? refKvObj.kv : plotKv;
+
+        if(!isNaN(manXMin)) visibleXMinLog = Math.log10(manXMin * (refKv / plotKv));
+        if(!isNaN(manXMax)) visibleXMaxLog = Math.log10(manXMax * (refKv / plotKv));
+
+        // DATA GENERATION & PAN/ZOOM MAX LIMITS
+        // Creates a constrained boundary that the user cannot natively zoom or pan past
+        let dataXMinLog = Math.floor(Math.min(-1, visibleXMinLog - 2)); 
+        let dataXMaxLog = Math.ceil(Math.max(6, visibleXMaxLog + 2)); 
+        let dataYMax = 100000; 
+        
+        let minXLogAllowed = dataXMinLog - 1; 
+        let maxXLogAllowed = dataXMaxLog + 1;
+        let minYLogAllowed = -3; // Lowest boundary: 0.001s
+        let maxYLogAllowed = 5;  // Highest boundary: 100,000s
+
+        let traces = [];
+        
+        if (plotKv2) { traces.push({ x: [Math.pow(10, dataXMinLog)], y: [manYMin], xaxis: 'x2', mode: 'markers', marker: {color: 'transparent'}, showlegend: false, hoverinfo: 'none' }); }
+        if (plotKv3) { traces.push({ x: [Math.pow(10, dataXMinLog)], y: [manYMin], xaxis: 'x3', mode: 'markers', marker: {color: 'transparent'}, showlegend: false, hoverinfo: 'none' }); }
+
+        activePlotRelays.forEach(r => {
+            let xData = [], yData = []; const steps = 3000, logStep = (dataXMaxLog - dataXMinLog) / steps;
+            let hitMax = false;
+            
+            for (let j = 0; j <= steps; j++) {
+                let I = Math.pow(10, dataXMinLog + j * logStep); 
+                
+                if (r.maxCurrent !== Infinity && I > r.maxCurrent) {
+                    if (!hitMax && xData.length > 0) {
+                        let tMax = calcTimePoint(r.maxCurrent, r);
+                        if (tMax !== Infinity) {
+                            xData.push(r.maxCurrent); yData.push(tMax);
+                        }
+                        hitMax = true;
+                    }
+                    break;
+                }
+                
+                let t = calcTimePoint(I, r);
+                
+                if (t !== Infinity) {
+                    if (yData.length === 0) {
+                        let minPickup = Math.min(r.idmtPickup, r.d1Pickup, r.d2Pickup);
+                        if (minPickup !== Infinity && minPickup <= r.maxCurrent) {
+                            xData.push(minPickup); yData.push(dataYMax);
+                            
+                            if (r.curve === 'Definite Time (DMT)') {
+                                xData.push(minPickup); yData.push(t); 
+                            }
+                        }
+                    }
+                    
+                    if (yData.length > 0 && r.d1Pickup !== Infinity && I >= r.d1Pickup && xData[xData.length-1] < r.d1Pickup) { 
+                        xData.push(r.d1Pickup); yData.push(yData[yData.length-1]); 
+                    }
+                    if (yData.length > 0 && r.d2Pickup !== Infinity && I >= r.d2Pickup && xData[xData.length-1] < r.d2Pickup) { 
+                        xData.push(r.d2Pickup); yData.push(yData[yData.length-1]); 
+                    }
+                    
+                    xData.push(I); yData.push(t);
+                }
+            }
+            if(xData.length > 0) traces.push({ x: xData, y: yData, xaxis: 'x', mode: 'lines', name: r.name, line: { color: r.color, width: 2 }, hoverinfo: 'name+x+y' });
+        });
+
+        const gridColor = isPdfMode ? '#d0d0d0' : (isDark ? '#404040' : '#d0d0d0');
+        const fontColor = isPdfMode ? '#111' : (isDark ? '#e0e0e0' : '#333333');
+        const bgColor = isPdfMode ? '#ffffff' : (isDark ? '#1e1e1e' : '#ffffff');
+        const minorGridColor = isPdfMode ? '#ececec' : (isDark ? '#262626' : '#ececec');
+
+        let annotations = [];
+
+        for (let i = 1; i <= tab.faultCounter; i++) {
+            const nameEl = document.getElementById(`faultName_${i}_${tId}`); const curEl = document.getElementById(`faultCurrent_${i}_${tId}`);
+            const refEl = document.getElementById(`faultRef_${i}_${tId}`); const colEl = document.getElementById(`faultColor_${i}_${tId}`);
+            const styleEl = document.getElementById(`faultStyle_${i}_${tId}`);
+
+            if (nameEl && curEl && curEl.value !== '') {
+                let current = parseFloat(curEl.value); let ref = refEl.value;
+                let color = colEl.value; let style = styleEl.value;
+                
+                let faultRefKvObj = axesConfig.find(a => a.name === ref);
+                let faultRefKv = faultRefKvObj ? faultRefKvObj.kv : plotKv;
+                
+                let primaryAmpsEquivalent = current * (faultRefKv / plotKv);
+
+                let targetAxisStr = 'x'; let targetPropStr = 'x';
+                if (ref === 'Secondary' && plotKv2) { targetAxisStr = 'x2'; targetPropStr = 'x2'; }
+                else if (ref === 'Tertiary' && plotKv3) { targetAxisStr = 'x3'; targetPropStr = 'x3'; }
+
+                traces.push({
+                    x: [current, current], y: [0.001, dataYMax], xaxis: targetPropStr, mode: 'lines', showlegend: false, hoverinfo: 'none',
+                    line: { color: color, width: 1.5, dash: style }
+                });
+
+                annotations.push({
+                    x: Math.log10(current), xref: targetAxisStr, y: yDomainStart, yref: 'paper', text: nameEl.value, showarrow: false, yanchor: 'bottom', yshift: 5,
+                    font: { size: 12, color: fontColor, weight: 'bold' }
+                });
+
+                activePlotRelays.forEach((r, rIdx) => {
+                    let t = calcTimePoint(primaryAmpsEquivalent, r);
+                    if (t !== Infinity && t >= 0.001 && t <= dataYMax) {
+                        let mId = `M_${tId}_${i}_${rIdx}`;
+                        if(!appState.deletedMarkers.includes(mId)) {
+                            // 1. Draw the intersection 'x' marker trace
+                            traces.push({
+                                x: [current], y: [t], xaxis: targetPropStr, 
+                                mode: 'markers',
+                                name: mId,
+                                marker: { symbol: 'x', size: 6, color: r.color, line: {width: 1, color: r.color} }, 
+                                showlegend: false, hoverinfo: 'none' 
+                            });
+
+                            // 2. Draw the text as a standalone Layout Annotation
+                            let customPos = appState.markerPos[mId];
+                            let ax_x = customPos && customPos.x !== undefined ? customPos.x : Math.log10(current);
+                            let ax_y = customPos && customPos.y !== undefined ? customPos.y : Math.log10(t);
+
+                            annotations.push({
+                                x: ax_x, y: ax_y, 
+                                xref: targetAxisStr, yref: 'y',
+                                text: `${t.toFixed(2)}s`, 
+                                showarrow: false,
+                                xanchor: 'left', yanchor: 'bottom', xshift: 5, yshift: 5,
+                                font: { size: 11, color: fontColor, weight: 'bold' },
+                                captureevents: true, 
+                                name: mId // Ties the annotation back to the marker ID for dragging and deleting
+                            });
+                        }
+                    }
+                });
+            }
+        }
+
+        const baseTitle = document.getElementById('g_title').value || 'Time Coordination Curve';
+        const dynamicTitle = `${baseTitle} - ${tab.name}`;
+
+        // Restore saved pan state or use defaults
+        if (!appState.layoutRange) appState.layoutRange = {};
+        let savedRange = appState.layoutRange[tId] || null;
+        let xRange = savedRange && savedRange.xaxis ? savedRange.xaxis : [visibleXMinLog, visibleXMaxLog];
+        let yRange = savedRange && savedRange.yaxis ? savedRange.yaxis : [Math.log10(manYMin), Math.log10(manYMax)];
+
+        const layout = {
+            title: { text: dynamicTitle, font: { color: fontColor } },
+            dragmode: 'pan',
+            yaxis: { 
+                title: 's', type: 'log', 
+                range: yRange, 
+                autorange: false,
+                minallowed: minYLogAllowed, // Max zoom out / pan boundary
+                maxallowed: maxYLogAllowed, // Max zoom out / pan boundary
+                tickformat: '.2f', tickmode: 'linear', dtick: 1, domain: [yDomainStart, 1], gridcolor: gridColor, zerolinecolor: gridColor, color: fontColor, minor: { showgrid: true, gridcolor: minorGridColor } 
+            },
+            plot_bgcolor: bgColor, paper_bgcolor: bgColor, legend: { font: { color: fontColor }, x: 0.99, y: 0.99, xanchor: 'right', yanchor: 'top', bgcolor: isPdfMode ? '#fff' : (isDark ? 'rgba(30,30,30,0.8)' : 'rgba(255,255,255,0.8)') },
+            margin: { l: 120, r: 50, t: 50, b: 50 }, hovermode: 'closest', annotations: annotations
+        };
+
+        axesConfig.forEach((axis, i) => {
+            let offset = Math.log10(plotKv / axis.kv);
+            let isPrimary = (i === 0);
+            let axisPos = yDomainStart - (i * spacePerAxisFrac);
+
+            layout[axis.id] = { 
+                type: 'log', anchor: isPrimary ? 'y' : 'free', overlaying: isPrimary ? false : 'x', side: 'bottom', position: axisPos, 
+                range: [xRange[0] + offset, xRange[1] + offset], 
+                autorange: false,
+                minallowed: minXLogAllowed + offset, // Mathematical outer bound max zoom out constraint
+                maxallowed: maxXLogAllowed + offset, // Mathematical outer bound max zoom out constraint
+                tickmode: 'linear', dtick: 1, exponentformat: 'none', color: fontColor,
+                gridcolor: isPrimary ? gridColor : 'transparent', zerolinecolor: isPrimary ? gridColor : 'transparent',
+                minor: { showgrid: isPrimary, gridcolor: isPrimary ? minorGridColor : 'transparent' }, 
+                showticklabels: true, title: '', showline: true, linewidth: 1, linecolor: isPdfMode ? '#111' : fontColor, 
+                ticks: 'outside', ticklen: 5, tickcolor: isPdfMode ? '#111' : fontColor
+            };
+
+            annotations.push({ 
+                x: 0, xref: 'paper', y: axisPos, yref: 'paper', text: `${axis.kv} kV`, showarrow: false, xanchor: 'right', yanchor: 'middle', xshift: -45, font: {size: 12, color: fontColor, weight: 'bold'} 
+            });
+
+            if (isPrimary) {
+                annotations.push({ 
+                    x: 1, xref: 'paper', y: axisPos, yref: 'paper', text: `pri.A`, showarrow: false, xanchor: 'left', yanchor: 'middle', xshift: 15, font: {size: 12, color: fontColor, weight: 'bold'} 
+                });
+            }
+        });
+
+        // ==========================================
+        // CUSTOM MODEBAR BUTTON DEFINITIONS
+        // ==========================================
+        const moveIcon = { width: 24, height: 24, path: 'M12 2L15 6H9L12 2ZM22 12L18 9V15L22 12ZM12 22L9 18H15L12 22ZM2 12L6 15V9L2 12ZM12 6V18M6 12H18' };
+        const deleteIcon = { width: 24, height: 24, path: 'M6 19C6 20.1 6.9 21 8 21H16C17.1 21 18 20.1 18 19V7H6V19ZM19 4H15.5L14.5 3H9.5L8.5 4H5V6H19V4Z' };
+
+        // Helper function strictly enforces the config array on every react call
+        function getPlotlyConfig() {
+            return {
+                responsive: true, displaylogo: false, scrollZoom: true, displayModeBar: true,
+                // Aggressively suppress all selection & drawing tools Plotly tries to inject
+                modeBarButtonsToRemove: [
+                    'select2d', 'lasso2d', 'autoScale2d', 'hoverClosestCartesian', 
+                    'hoverCompareCartesian', 'toggleSpikelines',
+                    'drawline', 'drawopenpath', 'drawclosedpath', 'drawcircle', 'drawrect', 'eraseshape'
+                ],
+                modeBarButtonsToAdd: [
+                    {
+                        name: 'Move Marker Text',
+                        icon: moveIcon,
+                        click: function(gd) {
+                            currentMode = currentMode === 'move_text' ? 'inspect' : 'move_text';
+                            let newConfig = getPlotlyConfig();
+                            newConfig.edits.annotationPosition = currentMode === 'move_text';
+                            Plotly.react('plotArea', gd.data, gd.layout, newConfig);
+                            updateModeBarHighlighting();
+                        }
+                    },
+                    {
+                        name: 'Delete Marker',
+                        icon: deleteIcon,
+                        click: function(gd) {
+                            currentMode = currentMode === 'delete_marker' ? 'inspect' : 'delete_marker';
+                            let newConfig = getPlotlyConfig();
+                            newConfig.edits.annotationPosition = false;
+                            Plotly.react('plotArea', gd.data, gd.layout, newConfig);
+                            updateModeBarHighlighting();
+                        }
+                    }
+                ],
+                edits: { annotationPosition: currentMode === 'move_text', annotationText: false }
+            };
+        }
+
+        // Initialize Plotly with the strictly enforced config
+        Plotly.react('plotArea', traces, layout, getPlotlyConfig());
+        
+        // Restore active button states post-render
+        setTimeout(updateModeBarHighlighting, 50);
+
+        function updateModeBarHighlighting() {
+            const b1 = document.querySelector('[data-title="Move Marker Text"] path');
+            const b2 = document.querySelector('[data-title="Delete Marker"] path');
+            if (b1) b1.style.fill = currentMode === 'move_text' ? '#8cc63f' : '';
+            if (b2) b2.style.fill = currentMode === 'delete_marker' ? '#e74c3c' : '';
+        }
+        
+        const plotDiv = document.getElementById('plotArea');
+        if (!plotDiv._hasEvents) {
+            plotDiv._hasEvents = true;
+            
+            // Omnidirectional Multi-Axis Sync, Limit Clamp Engine, & Annotation Drag Hook
+            plotDiv.on('plotly_relayout', function(e) {
+                
+                // 1. Intercept Annotation Movement (Drag & Drop saving)
+                if (e && Object.keys(e).some(k => k.startsWith('annotations['))) {
+                    let layoutAnnos = plotDiv.layout.annotations;
+                    for (let key in e) {
+                        let match = key.match(/annotations\[(\d+)\]\.(x|y)/);
+                        if (match) {
+                            let idx = parseInt(match[1]);
+                            let prop = match[2];
+                            if (layoutAnnos && layoutAnnos[idx] && layoutAnnos[idx].name) {
+                                let mId = layoutAnnos[idx].name;
+                                if (mId.startsWith('M_')) {
+                                    if (!appState.markerPos[mId]) appState.markerPos[mId] = {};
+                                    appState.markerPos[mId][prop] = e[key];
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 2. Catch Native Resets
+                if (e && Object.keys(e).some(k => k.includes('autorange'))) {
+                    appState.layoutRange[activeTabId] = null;
+                    setTimeout(() => generatePlot(), 10);
+                    return;
+                }
+
+                let cTabId = activeTabId;
+                if (!cTabId || !e) return;
+
+                let cKv = parseFloat(document.getElementById(`g_plot_kv_${cTabId}`).value);
+                let cKv2 = parseFloat(document.getElementById(`g_plot_kv_2_${cTabId}`).value);
+                let cKv3 = parseFloat(document.getElementById(`g_plot_kv_3_${cTabId}`).value);
+
+                let needsXSync = false;
+                let forcedUpdate = false;
+                let primaryXRange = null;
+                let triggerAxis = null;
+
+                // Extract exact payload geometry depending on tool used (+/- buttons, pan, box zoom)
+                let rX1 = e['xaxis.range[0]'] !== undefined ? [e['xaxis.range[0]'], e['xaxis.range[1]']] : (e['xaxis.range'] || null);
+                let rX2 = e['xaxis2.range[0]'] !== undefined ? [e['xaxis2.range[0]'], e['xaxis2.range[1]']] : (e['xaxis2.range'] || null);
+                let rX3 = e['xaxis3.range[0]'] !== undefined ? [e['xaxis3.range[0]'], e['xaxis3.range[1]']] : (e['xaxis3.range'] || null);
+                let rY = e['yaxis.range[0]'] !== undefined ? [e['yaxis.range[0]'], e['yaxis.range[1]']] : (e['yaxis.range'] || null);
+
+                // Identify WHICH axis was dragged/zoomed and calculate the math backward to the Primary equivalent
+                if (rX1) {
+                    primaryXRange = rX1; triggerAxis = 'xaxis';
+                } else if (rX2 && cKv2) {
+                    let off = Math.log10(cKv / cKv2); primaryXRange = [rX2[0] - off, rX2[1] - off]; triggerAxis = 'xaxis2';
+                } else if (rX3 && cKv3) {
+                    let off = Math.log10(cKv / cKv3); primaryXRange = [rX3[0] - off, rX3[1] - off]; triggerAxis = 'xaxis3';
+                }
+
+                if (!appState.layoutRange[cTabId]) appState.layoutRange[cTabId] = { xaxis: null, yaxis: null };
+
+                // 3. Enforce Max Zoom In Constraints (prevents breaking the axes due to over-magnification)
+                const minLogSpan = 0.3; // 0.3 decades represents roughly a 2x span distance
+
+                if (rY) {
+                    if (rY[1] - rY[0] < minLogSpan) {
+                        let mid = (rY[1] + rY[0]) / 2; rY = [mid - minLogSpan/2, mid + minLogSpan/2]; forcedUpdate = true;
+                    }
+                    appState.layoutRange[cTabId].yaxis = rY;
+                }
+
+                if (primaryXRange) {
+                    if (primaryXRange[1] - primaryXRange[0] < minLogSpan) {
+                        let mid = (primaryXRange[1] + primaryXRange[0]) / 2; primaryXRange = [mid - minLogSpan/2, mid + minLogSpan/2];
+                        forcedUpdate = true; needsXSync = true;
+                    }
+                    appState.layoutRange[cTabId].xaxis = primaryXRange; needsXSync = true;
+                }
+
+                // 4. Push calculated offset updates & forced clamps
+                if ((needsXSync && (plotDiv.layout.xaxis2 || plotDiv.layout.xaxis3)) || forcedUpdate) {
+                    if (plotDiv._isSyncingPan) return;
+                    plotDiv._isSyncingPan = true;
+
+                    let update = {};
+
+                    if (forcedUpdate && rY) update['yaxis.range'] = rY;
+                    
+                    if (needsXSync) {
+                        if (triggerAxis !== 'xaxis' || forcedUpdate) update['xaxis.range'] = primaryXRange;
+                        if (cKv2 && (triggerAxis !== 'xaxis2' || forcedUpdate)) {
+                            let off2 = Math.log10(cKv / cKv2); update['xaxis2.range'] = [primaryXRange[0] + off2, primaryXRange[1] + off2];
+                        }
+                        if (cKv3 && (triggerAxis !== 'xaxis3' || forcedUpdate)) {
+                            let off3 = Math.log10(cKv / cKv3); update['xaxis3.range'] = [primaryXRange[0] + off3, primaryXRange[1] + off3];
+                        }
+                    }
+
+                    if (Object.keys(update).length > 0) Plotly.relayout(plotDiv, update).then(() => { plotDiv._isSyncingPan = false; });
+                    else plotDiv._isSyncingPan = false;
+                }
+            });
+
+            // ==========================================
+            // DELETE MARKER EVENT LISTENERS
+            // ==========================================
+            // Intercepts clicking on the actual Text annotation 
+            plotDiv.on('plotly_clickannotation', function(e) {
+                if (currentMode === 'delete_marker') {
+                    let mId = e.annotation.name;
+                    if (mId && mId.startsWith('M_') && !appState.deletedMarkers.includes(mId)) {
+                        appState.deletedMarkers.push(mId);
+                        generatePlot(); // Wipe it out
+                    }
+                }
+            });
+
+            // Intercepts clicking directly on the 'x' Trace Marker
+            plotDiv.on('plotly_click', function(e) {
+                if (currentMode === 'delete_marker') {
+                    if (e.points && e.points.length > 0) {
+                        let traceName = e.points[0].data.name;
+                        if (traceName && traceName.startsWith('M_') && !appState.deletedMarkers.includes(traceName)) {
+                            appState.deletedMarkers.push(traceName);
+                            generatePlot(); // Wipe it out
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    /* =========================
+       PDF REPORT GENERATION
+    ========================= */
+    function getAureconLogoDataUrl(callback) {
+        const svgElement = document.getElementById('aurecon-svg'); if(!svgElement) { callback(''); return; }
+        const img = new Image(); const svg = new Blob([new XMLSerializer().serializeToString(svgElement)], {type: "image/svg+xml;charset=utf-8"});
+        const url = URL.createObjectURL(svg);
+        img.onload = function() {
+            const canvas = document.createElement("canvas"); canvas.width = 284 * 2; canvas.height = 64 * 2;
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height); callback(canvas.toDataURL("image/png")); URL.revokeObjectURL(url);
+        }; img.src = url;
+    }
+
+    function drawAureconPdfFooter(doc, logoDataUrl, subtitle, sheetVal) {
+        const startY = 510, footerH = 60; doc.setDrawColor(0); doc.setLineWidth(1); doc.rect(20, startY, 802, footerH);
+        doc.line(20 + 280, startY, 20 + 280, startY + footerH); doc.line(20 + 520, startY, 20 + 520, startY + footerH);
+        const renderText = (txt, x, y, isBold = false, size = 9) => { if(!txt) return; doc.setFont("helvetica", isBold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(0); doc.text(txt.toString(), x, y); };
+        doc.setLineWidth(0.5); doc.line(20, startY + 15, 300, startY + 15); doc.line(20, startY + 30, 300, startY + 30); doc.line(20, startY + 45, 300, startY + 45); doc.line(160, startY + 30, 160, startY + 60);
+        renderText("CLIENT: " + (document.getElementById('g_client').value || ''), 25, startY + 11); renderText("PROJECT: " + (document.getElementById('g_project').value || ''), 25, startY + 26);
+        renderText("DATE: " + (document.getElementById('g_date').value || ''), 25, startY + 41); renderText("ENGINEER: " + (document.getElementById('g_eng').value || ''), 165, startY + 41);
+        renderText("AURECON JOB NO: " + (document.getElementById('g_job').value || ''), 25, startY + 56); renderText("CHECKED: " + (document.getElementById('g_check').value || ''), 165, startY + 56);
+        if(logoDataUrl) doc.addImage(logoDataUrl, 'PNG', 340, startY + 14, 160, 36);
+        doc.line(762, startY, 762, startY + footerH); doc.line(762, startY + 15, 822, startY + 15); doc.line(762, startY + 30, 822, startY + 30); doc.line(762, startY + 45, 822, startY + 45);
+        const t1 = document.getElementById('g_title').value || 'DIAGRAM OC-1'; doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(t1, 540 + (222 - doc.getTextWidth(t1))/2, startY + 25);
+        doc.text(subtitle, 540 + (222 - doc.getTextWidth(subtitle))/2, startY + 45);
+        renderText("SHT NO.", 765, startY + 11, false, 8); renderText(sheetVal, 765, startY + 26, false, 9); renderText("REV NO.", 765, startY + 41, false, 8); renderText(document.getElementById('g_rev').value || '-', 765, startY + 56, false, 9);
+    }
+
+    async function generateReport() {
+        if(tabsList.length === 0) return;
+        const previousActiveId = activeTabId;
+        
+        getAureconLogoDataUrl(async (logoDataUrl) => {
+            const { jsPDF } = window.jspdf; const doc = new jsPDF('landscape', 'pt', 'a4'); 
+            const baseSheet = document.getElementById('g_sheet').value || '1'; 
+            let pageNum = 1;
+            let isFirstPage = true;
+
+            for (let tab of tabsList) {
+                const tId = tab.id;
+                switchTab(tId, true); 
+                
+                const includeRelays = document.getElementById(`includeRelays_${tId}`)?.checked ?? true;
+
+                if (includeRelays) {
+                    const validRelays = []; 
+                    for (let i = 1; i <= tab.relayCounter; i++) if(document.getElementById(`th_relay_${i}_${tId}`)) validRelays.push(i);
+                    const total = validRelays.length; const pagesNeeded = Math.ceil(total / 5) || 1; const perPage = Math.ceil(total / pagesNeeded);
+                    const chunkedRelays = []; for(let i=0; i<total; i+=perPage) chunkedRelays.push(validRelays.slice(i, i+perPage)); if(chunkedRelays.length===0) chunkedRelays.push([]);
+                    
+                    for (let chunkIdx = 0; chunkIdx < chunkedRelays.length; chunkIdx++) {
+                        if (!isFirstPage) doc.addPage();
+                        isFirstPage = false;
+                        const chunk = chunkedRelays[chunkIdx]; const head = [['Parameter']]; chunk.forEach(idx => head[0].push((document.getElementById(`feeder_${idx}_${tId}`).value + ' ' + document.getElementById(`devId_${idx}_${tId}`).value).trim() || `Relay ${idx}`));
+                        const body = []; parameters.forEach(p => { if(p.id === 'actions' || p.id === 'color' || p.id === 'saturation' || p.id === 'maxCurrent') return; const row = [p.label]; chunk.forEach(idx => row.push(document.getElementById(`${p.id}_${idx}_${tId}`).value)); body.push(row); });
+                        doc.autoTable({ head: head, body: body, startY: 40, theme: 'striped', headStyles: { fillColor: [44, 53, 37] }, alternateRowStyles: { fillColor: [240, 240, 240] }, margin: { top: 40, bottom: 100 } });
+                        drawAureconPdfFooter(doc, logoDataUrl, `Relay Settings - ${tab.name}`, `${baseSheet}/${pageNum}`); pageNum++;
+                    }
+                }
+
+                try {
+                    isPdfMode = true; generatePlot();
+                    const currentPlotHeight = document.getElementById('plotArea').clientHeight || 765;
+                    const plotUrl = await Plotly.toImage('plotArea', {format: 'png', width: 1200, height: currentPlotHeight});
+                    isPdfMode = false; generatePlot(); 
+                    
+                    if (!isFirstPage) doc.addPage();
+                    isFirstPage = false;
+                    
+                    let pdfImageHeight = 802 * (currentPlotHeight / 1200);
+                    if (pdfImageHeight > 480) pdfImageHeight = 480;
+                    doc.addImage(plotUrl, 'PNG', 20, 20, 802, pdfImageHeight);
+                    
+                    const specificSubtitle = document.getElementById('g_subtitle').value ? `${document.getElementById('g_subtitle').value} - ${tab.name}` : `GRID-SUPPLIED THREE PHASE FAULT - ${tab.name}`;
+                    drawAureconPdfFooter(doc, logoDataUrl, specificSubtitle, `${baseSheet}/${pageNum}`);
+                    pageNum++;
+                } catch(e) { isPdfMode = false; generatePlot(); console.error("Error rendering PDF chart for tab.", e); }
+            }
+
+            if(previousActiveId) switchTab(previousActiveId, true);
+            doc.save(`TCC_Report_${document.getElementById('g_project').value || 'Export'}.pdf`);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { addNewTab(); });
+</script>
+</body>
+</html>
