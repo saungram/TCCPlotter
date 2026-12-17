@@ -1,0 +1,169 @@
+{
+  "general": {
+    "client": "",
+    "project": "",
+    "date": "",
+    "job": "",
+    "eng": "",
+    "check": "",
+    "title": "",
+    "subtitle": "",
+    "sheet": "",
+    "rev": ""
+  },
+  "isMasterConfig": false,
+  "isMasterIncludeRelays": false,
+  "tabs": [
+    {
+      "id": 1,
+      "name": "Protection-1",
+      "config": {
+        "g_plot_kv": "11",
+        "g_plot_kv_2": "0.415",
+        "g_plot_kv_3": "",
+        "g_xrange_ref": "Primary",
+        "g_xmin": "",
+        "g_xmax": "",
+        "g_ymin": "",
+        "g_ymax": "",
+        "includeRelays": true
+      },
+      "relays": [
+        {
+          "color": "#ff4d4d",
+          "substation": "Main Sub",
+          "feeder": "LV ACB",
+          "model": "SEL-751",
+          "devId": "Q1",
+          "ct": "400/1",
+          "sysKv": "0.415",
+          "curveType": "IEC Standard Inverse",
+          "idmtPickup": "2000",
+          "tms": "0.1",
+          "saturation": "20",
+          "minTrip": "0.02",
+          "dmt1Pickup": "12000",
+          "dmt1Time": "0.1",
+          "dmt2Pickup": "",
+          "dmt2Time": "",
+          "maxCurrent": "",
+          "upstream": "dmxrl5qrmdwcbz",
+          "dynUp": "Yes",
+          "ctiOverride": "",
+          "uid": "dmxrl5pztfiupv"
+        },
+        {
+          "color": "#4da6ff",
+          "substation": "Main Sub",
+          "feeder": "TX HV",
+          "model": "SEL-751",
+          "devId": "R2",
+          "ct": "400/1",
+          "sysKv": "11",
+          "curveType": "IEC Standard Inverse",
+          "idmtPickup": "90",
+          "tms": "0.15",
+          "saturation": "20",
+          "minTrip": "0.02",
+          "dmt1Pickup": "1200",
+          "dmt1Time": "0.05",
+          "dmt2Pickup": "",
+          "dmt2Time": "",
+          "maxCurrent": "",
+          "upstream": "dmxrl5qrn66o6s",
+          "dynUp": "No",
+          "ctiOverride": "",
+          "uid": "dmxrl5qrmdwcbz"
+        },
+        {
+          "color": "#4dff4d",
+          "substation": "Main Sub",
+          "feeder": "Incomer",
+          "model": "SEL-751",
+          "devId": "R3",
+          "ct": "400/1",
+          "sysKv": "11",
+          "curveType": "IEC Standard Inverse",
+          "idmtPickup": "400",
+          "tms": "0.3",
+          "saturation": "20",
+          "minTrip": "0.02",
+          "dmt1Pickup": "",
+          "dmt1Time": "",
+          "dmt2Pickup": "",
+          "dmt2Time": "",
+          "maxCurrent": "",
+          "upstream": "",
+          "dynUp": "No",
+          "ctiOverride": "",
+          "uid": "dmxrl5qrn66o6s"
+        }
+      ],
+      "faults": [
+        {
+          "name": "LV E/F",
+          "ref": "Secondary",
+          "current": "30000",
+          "color": "#ff0000",
+          "style": "dash",
+          "type": "PE",
+          "loc": "dmxrl5pztfiupv"
+        },
+        {
+          "name": "LV 3ph",
+          "ref": "Secondary",
+          "current": "30000",
+          "color": "#00ff00",
+          "style": "dash",
+          "type": "3PH",
+          "loc": ""
+        },
+        {
+          "name": "11kV",
+          "ref": "Primary",
+          "current": "8000",
+          "color": "#0000ff",
+          "style": "dot",
+          "type": "3PH",
+          "loc": "dmxrl5qrmdwcbz"
+        }
+      ],
+      "grading": {
+        "cti": "0.3",
+        "include": true,
+        "damage": [
+          {
+            "kind": "Transformer",
+            "name": "TX1",
+            "prot": "dmxrl5qrmdwcbz",
+            "color": "#8b4513",
+            "show": true,
+            "mva": 1.5,
+            "z": 6,
+            "category": "Auto",
+            "frequent": "Yes",
+            "shift": 0.58
+          },
+          {
+            "kind": "Cable",
+            "name": "11kV cable",
+            "prot": "dmxrl5qrn66o6s",
+            "color": "#7f7f7f",
+            "show": true,
+            "kv": 11,
+            "csa": 95,
+            "n": 1,
+            "k": 143
+          }
+        ]
+      }
+    }
+  ],
+  "appState": {
+    "deletedMarkers": [],
+    "markerPos": {},
+    "layoutRange": {
+      "1": null
+    }
+  }
+}
