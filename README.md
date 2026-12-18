@@ -6,7 +6,7 @@ It is a static web app with no build step and no server code. It can be **instal
 
 ![Version](https://img.shields.io/badge/version-1.10-8cc63f)
 
-**Open the app:** https://saungram.github.io/tccplotter/ (GitHub Pages, served from `main`).
+**Open the app:** https://saungram.github.io/TCCPlotter/ (GitHub Pages, served from `main`).
 
 ## Features
 
