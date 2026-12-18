@@ -4,13 +4,13 @@ A browser-based time-current curve (TCC) plotter for protection coordination of 
 
 It is a static web app with no build step and no server code. It can be **installed** on Windows, macOS, Linux, Android, iPhone and iPad, and works **offline**.
 
-![Version](https://img.shields.io/badge/version-1.10.1-8cc63f)
+![Version](https://img.shields.io/badge/version-1.11-8cc63f)
 
 **Open the app:** https://saungram.github.io/TCCPlotter/ (GitHub Pages, served from `main`).
 
 ## Features
 
-- **Relays**: IEC 60255 (SI, VI, EI, LTI), IEEE C37.112 (MI, VI, EI) and definite time, two DMT high-set stages, saturation, minimum trip time and maximum current.
+- **Relays**: IEC 60255 (SI, VI, EI, LTI), IEEE C37.112 (MI, VI, EI) and definite time, two DMT high-set stages, saturation, minimum trip time and maximum current. Inverse curves can start at 1.0 to 1.3 × pickup.
 - **Fuses**: minimum melt and total clearing curves from pasted points, drawn as a band.
 - **MCCB / ACB trip units**: L, S (I²t option), I and G elements with pickup and time tolerances, drawn as bands.
 - **Multiple voltage levels**: up to three kV current axes on one plot; every device is referred to the plot voltage by kV ratio.
@@ -20,9 +20,10 @@ It is a static web app with no build step and no server code. It can be **instal
 - **Multiple plot tabs**, copy/paste between tabs, shared plot configuration.
 - **Autosave** in the browser, **undo/redo** for every change, JSON export/import.
 - **PDF report** (A4 landscape) with title block: settings tables, plots and grading tables for every tab.
+- **Input checks**: impossible settings are outlined red and listed above the plot, and are left out of the plot and grading until fixed.
 - **In-app help**: press `F1` or the `?` button.
 - **Installable and offline** (Progressive Web App): install from the browser and use it with no network connection.
-- **Phone and tablet layout** for iOS and Android: touch-sized controls, no zoom-on-focus, sideways-scrolling tables, a plot sized to the screen, and Export / PDF through the share sheet.
+- **Phone and tablet layout** for iOS and Android: touch-sized controls, no zoom-on-focus, sideways-scrolling tables, a plot sized to the screen, a button to jump to the plot and back, and Export / PDF through the share sheet.
 
 ## Getting started
 
@@ -75,7 +76,7 @@ Bump `APP_VERSION` in **both** `index.html` and `sw.js`. The new service-worker 
 ## Saving and file formats
 
 - Work is autosaved to the browser's local storage and restored when the file is reopened in the same browser. Clearing browser data removes it, so export anything you want to keep.
-- Export writes `{ "app": "tcc-plotter", "schema": 3, "project": { ... } }`.
+- Export writes `{ "app": "tcc-plotter", "schema": 3, "project": { ... } }` to `TCC_<job>_<project>_<date>.json`.
 - Import also accepts v67 exports and files from the v68 preview builds; they are converted on load. `examples/grading_example_v67-format.json` is a v67-style file with grading data you can import to try the grading check.
 
 ## Grading method (summary)
