@@ -2,14 +2,30 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>TCC Plotter - Aurecon</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0MCIgZmlsbD0iIzhjYzYzZiIvPjwvc3ZnPg==">
-    
-    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <meta name="description" content="Time-current curve plotter for protection coordination of relays, circuit breakers and fuses. Works offline.">
+
+    <!-- Installable app (PWA): manifest, icons and theme colours -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="theme-color" content="#2c3525">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="TCC Plotter">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- Third-party libraries, pinned to fixed versions and served from this folder
+         (no CDN) so the app works offline. See vendor/vendor-lock.json. -->
+    <script src="vendor/plotly-2.27.0/plotly.min.js"></script>
+    <script src="vendor/jspdf-2.5.1/jspdf.umd.min.js"></script>
+    <script src="vendor/jspdf-autotable-3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="vendor/fontawesome-free-6.4.0/css/fontawesome.min.css">
+    <link rel="stylesheet" href="vendor/fontawesome-free-6.4.0/css/solid.min.css">
+    <link rel="stylesheet" href="vendor/fontawesome-free-6.4.0/css/regular.min.css">
     
     <style>
         :root {
@@ -204,6 +220,78 @@
         .section-help { background: none; border: none; color: #8c98a4; cursor: pointer; font-size: 15px; padding: 0 6px; }
         .section-help:hover { color: var(--accent-green); }
         @media (max-width: 700px) { .help-nav { display: none; } .dev-points { grid-template-columns: 1fr; } }
+
+        /* ===== Installable app: install button and update banner ===== */
+        .iconset-btn.install-btn { color: #4da6ff; display: none; }
+        .iconset-btn.install-btn.show { display: inline-flex; }
+        .app-version { font-size: 11px; opacity: 0.55; font-weight: normal; margin-left: 6px; }
+        .offline-badge { display: none; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 10px; background: #6c757d; color: #fff; margin-left: 6px; vertical-align: middle; }
+        body.is-offline .offline-badge { display: inline-block; }
+
+        /* ===== Phones and tablets (iOS / Android) ===== */
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        body { padding-left: max(20px, env(safe-area-inset-left)); padding-right: max(20px, env(safe-area-inset-right)); padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+        button, a, label, select, input[type="checkbox"] { touch-action: manipulation; }
+        /* Relay table: keep the parameter names visible while the relay columns scroll sideways */
+        .relay-table .param-col { position: sticky; left: 0; z-index: 1; }
+        .section-card { -webkit-overflow-scrolling: touch; }
+
+        @media (max-width: 900px) {
+            .header { flex-wrap: wrap; gap: 6px; padding: 10px 12px; }
+            .header-actions { flex-wrap: wrap; row-gap: 2px; }
+            .fault-table { min-width: 760px; }
+            .relay-table { min-width: 640px; }
+            .param-col { width: 170px; }
+        }
+
+        @media (max-width: 700px) {
+            body { padding: 8px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+            .header { top: 0; margin-bottom: 12px; border-radius: 0 0 8px 8px; padding-top: max(10px, env(safe-area-inset-top)); }
+            .header h1 { font-size: 17px; }
+            /* One row of icons; swipe sideways if a very narrow phone cannot fit them all */
+            .header-actions { width: 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; justify-content: space-between; gap: 0; }
+            .header-actions::-webkit-scrollbar { display: none; }
+            .iconset-btn { width: 34px; height: 44px; font-size: 19px; flex: 0 0 auto; }
+            .header-divider { display: none; }
+            .save-status { min-width: 0; margin: 0 2px; flex: 0 0 auto; font-size: 14px; }
+            .save-status .save-text { display: none; }
+            .section-card { padding: 12px; margin-bottom: 12px; }
+            .general-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .settings-grid { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+            .dev-groups { grid-template-columns: 1fr; }
+            /* 16px stops iOS Safari zooming the page when a field gets focus */
+            input[type="text"], input[type="number"], input[type="date"], select, textarea, .dev-points textarea { font-size: 16px; }
+            .btn { min-height: 44px; }
+            .action-btns button { min-height: 36px; min-width: 36px; }
+            .tab-btn { padding: 10px 14px; }
+            .tab-header-row { flex-wrap: wrap; }
+            .param-col { width: 130px; font-size: 13px; }
+            /* Size relay columns to their content so one or two relays do not stretch across the screen */
+            .relay-table { min-width: 0; width: auto; }
+            .relay-table td:not(.param-col), .relay-table th:not(.param-col) { min-width: 150px; }
+            .relay-table th, .relay-table td, .fault-table th, .fault-table td { padding: 6px; }
+            #plotArea { height: min(72vh, 620px); min-height: 380px; }
+            .toast { left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: none; flex-wrap: wrap; }
+            .help-overlay { padding: 0; }
+            .help-dialog { width: 100%; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+            .help-content { padding: 4px 14px 20px; }
+            .help-content table { display: block; overflow-x: auto; }
+            /* Title block: stack the three columns */
+            .aurecon-footer { flex-wrap: wrap; font-size: 10px; }
+            .aurecon-footer > div { box-sizing: border-box; }
+            .f-col-1 { width: 100%; border-right: none; border-bottom: 1px solid black; }
+            .f-col-2 { width: 40%; padding: 6px; }
+            .f-col-3 { width: 60%; }
+        }
+
+        @media (max-width: 420px) {
+            .general-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Installed app in its own window: no browser chrome above the sticky header */
+        @media (display-mode: standalone) {
+            .header { top: 0; }
+        }
     </style>
 </head>
 <body data-theme="dark">
@@ -214,7 +302,7 @@
 <div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="help-dialog">
         <div class="help-top">
-            <h2 id="helpTitle"><i class="fa-regular fa-circle-question"></i> TCC Plotter Help <span style="font-size:12px; opacity:0.6; font-weight:normal;">v68</span></h2>
+            <h2 id="helpTitle"><i class="fa-regular fa-circle-question"></i> TCC Plotter Help <span style="font-size:12px; opacity:0.6; font-weight:normal;" id="helpVersion"></span></h2>
             <button class="toast-close" onclick="closeHelp()" title="Close (Esc)">&times;</button>
         </div>
         <div class="help-body">
@@ -319,6 +407,24 @@
                     </ul>
                 </section>
 
+                <section id="help-install"><h3>Install, offline &amp; mobile</h3>
+                    <p>The TCC Plotter is a web app you can <b>install</b> on a phone, tablet or computer. Once installed (or once the page has been opened online), it works <b>with no network connection</b>: all libraries are stored on the device and your project autosaves in the app's storage.</p>
+                    <table>
+                        <tr><th>Device</th><th>How to install</th></tr>
+                        <tr><td>Windows / macOS / Linux (Chrome, Edge)</td><td>Press <i class="fa-solid fa-download"></i> in the header, or the install icon at the right of the address bar.</td></tr>
+                        <tr><td>Android (Chrome, Edge, Samsung Internet)</td><td>Press <i class="fa-solid fa-download"></i> in the header, or browser menu &rarr; <b>Install app</b> / <b>Add to Home screen</b>.</td></tr>
+                        <tr><td>iPhone / iPad (Safari)</td><td>Share button <i class="fa-solid fa-arrow-up-from-bracket"></i> &rarr; <b>Add to Home Screen</b> &rarr; Add.</td></tr>
+                        <tr><td>macOS Safari 17+</td><td>File &rarr; <b>Add to Dock</b>.</td></tr>
+                    </table>
+                    <ul>
+                        <li>The app must be opened from its web address (https) to install or work offline. Opening <code>index.html</code> straight from a disk still works, but without install or offline caching.</li>
+                        <li><b>Updates</b>: when you are online the app checks for a new version. If there is one, a message offers <b>Reload</b>; your project is kept.</li>
+                        <li>An <b>Offline</b> badge next to the title shows when there is no connection. Everything, including PDF reports, works offline.</li>
+                        <li>The installed app keeps its own saved project, separate from the browser tab. Use Export / Import to move a project between them or between devices.</li>
+                        <li><b>Phones and tablets</b>: drag with one finger to pan the plot and use the <b>+ / &minus;</b> zoom buttons in the plot toolbar. Swipe the relay table and fault table sideways to see every column. On a phone, Export and PDF open the share sheet so you can save to Files, Drive or email.</li>
+                    </ul>
+                </section>
+
                 <section id="help-pdf"><h3>PDF report</h3>
                     <p><i class="fa-solid fa-print"></i> builds an A4 landscape report with the title block on every page. For each tab it includes, in order: the relay settings table (if ticked), the fuse &amp; breaker settings table, the TCC plot, and the grading and damage tables (if "Include in PDF" is ticked in the grading section). Sheet numbers run as <code>Sheet/page</code>.</p>
                 </section>
@@ -354,10 +460,10 @@
 <div class="container">
     
     <div class="header">
-        <h1><i class="fa-solid fa-chart-line"></i> TCC Plotter - Aurecon</h1>
+        <h1><i class="fa-solid fa-chart-line"></i> TCC Plotter - Aurecon<span class="app-version" id="appVersionLabel"></span><span class="offline-badge" title="No network connection. The app keeps working and saves in this browser.">Offline</span></h1>
         <div class="header-actions">
             <button class="iconset-btn" onclick="document.getElementById('importFile').click()" title="Import Settings"><i class="fa-solid fa-file-import fa-fw"></i></button>
-            <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importDataJSON(event)">
+            <input type="file" id="importFile" accept=".json,application/json" style="display: none;" onchange="importDataJSON(event)">
             <button class="iconset-btn" onclick="exportDataJSON()" title="Export Settings"><i class="fa-solid fa-file-export fa-fw"></i></button>
             <button class="iconset-btn" onclick="newProject()" title="New Project"><i class="fa-regular fa-file fa-fw"></i></button>
             <span class="save-status" id="saveStatus" data-state="pending"></span>
@@ -374,6 +480,7 @@
             
             <div class="header-divider"></div>
 
+            <button class="iconset-btn install-btn" id="installBtn" onclick="installApp()" title="Install as an app"><i class="fa-solid fa-download fa-fw"></i></button>
             <button class="iconset-btn theme-btn" id="themeBtn" title="Toggle Theme"><i class="fa-solid fa-sun fa-fw"></i></button>
             <button class="iconset-btn" id="helpBtn" onclick="openHelp()" title="Help (F1)"><i class="fa-regular fa-circle-question fa-fw"></i></button>
         </div>
@@ -455,6 +562,7 @@
     /* ========================================================
        CONSTANTS
     ======================================================== */
+    const APP_VERSION = '1.10';       // keep in step with APP_VERSION in sw.js
     const SCHEMA_VERSION = 3;          // 2 = v68 data-autosave preview, 3 = v68 (devices + grading)
     const MIN_READ_SCHEMA = 2;
     const AUTOSAVE_KEY = 'tccPlotter.autosave';
@@ -848,17 +956,17 @@
 
     function setSaveStatus(state) {
         const el = document.getElementById('saveStatus'); if (!el) return;
-        if (state === 'pending') { el.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Saving…'; el.title = 'Changes are saved in this browser automatically'; }
-        else if (state === 'saved') { el.innerHTML = `<i class="fa-solid fa-check"></i> Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`; el.title = 'Saved in this browser. Use Export to keep a file copy.'; }
-        else if (state === 'error') { el.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Not saved'; el.title = 'Autosave failed (browser storage full or blocked). Use Export to keep your work.'; }
-        else if (state === 'off') { el.innerHTML = '<i class="fa-solid fa-ban"></i> Autosave off'; el.title = 'This browser blocks local storage. Use Export to keep your work.'; }
+        if (state === 'pending') { el.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i><span class="save-text"> Saving…</span>'; el.title = 'Changes are saved in this browser automatically'; }
+        else if (state === 'saved') { el.innerHTML = `<i class="fa-solid fa-check"></i><span class="save-text"> Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`; el.title = 'Saved in this browser. Use Export to keep a file copy.'; }
+        else if (state === 'error') { el.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span class="save-text"> Not saved</span>'; el.title = 'Autosave failed (browser storage full or blocked). Use Export to keep your work.'; }
+        else if (state === 'off') { el.innerHTML = '<i class="fa-solid fa-ban"></i><span class="save-text"> Autosave off</span>'; el.title = 'This browser blocks local storage. Use Export to keep your work.'; }
         el.dataset.state = state;
     }
 
     window.addEventListener('beforeunload', () => { if (autosaveTimer) autosaveNow(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && autosaveTimer) autosaveNow(); });
 
-    function showToast(html, actions) {
+    function showToast(html, actions, sticky) {
         const box = document.getElementById('toast');
         box.innerHTML = `<span>${html}</span>`;
         (actions || []).forEach(a => {
@@ -869,7 +977,7 @@
         const close = document.createElement('button'); close.className = 'toast-close'; close.innerHTML = '&times;'; close.title = 'Dismiss';
         close.onclick = () => box.classList.remove('show'); box.appendChild(close);
         box.classList.add('show');
-        clearTimeout(box._timer); box._timer = setTimeout(() => box.classList.remove('show'), 10000);
+        clearTimeout(box._timer); if (!sticky) box._timer = setTimeout(() => box.classList.remove('show'), 10000);
     }
 
     /* =========================
@@ -2400,8 +2508,7 @@ ${gradingSectionHtml(tId)}
     function exportDataJSON() {
         flushFocusedInput();
         const exportObj = { app: 'tcc-plotter', schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), project };
-        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
-        const dlAnchor = document.createElement('a'); dlAnchor.setAttribute("href", dataStr); dlAnchor.setAttribute("download", "TCC_Settings.json"); dlAnchor.click();
+        saveFile(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }), 'TCC_Settings.json');
     }
 
     // Accepts both the new format and v67 (and earlier) exports
@@ -2603,6 +2710,8 @@ ${gradingSectionHtml(tId)}
         const fontColor = isPdfMode ? '#111' : (isDark ? '#e0e0e0' : '#333333');
         const bgColor = isPdfMode ? '#ffffff' : (isDark ? '#1e1e1e' : '#ffffff');
         const minorGridColor = isPdfMode ? '#ececec' : (isDark ? '#262626' : '#ececec');
+        // Narrow screens (phones): tighter margins and smaller labels so the plot area stays usable
+        const compact = !isPdfMode && (document.getElementById('plotArea').clientWidth || 1000) < 640;
 
         let annotations = [];
 
@@ -2697,7 +2806,9 @@ ${gradingSectionHtml(tId)}
         let yRange = savedRange && savedRange.yaxis ? savedRange.yaxis : [Math.log10(manYMin), Math.log10(manYMax)];
 
         const layout = {
-            title: { text: dynamicTitle, font: { color: fontColor } },
+            // On phones the title sits just above the plot, below the Plotly toolbar, so they do not overlap
+            title: compact ? { text: dynamicTitle, font: { color: fontColor, size: 13 }, x: 0.5, xref: 'paper', y: 1, yref: 'paper', yanchor: 'bottom', pad: { b: 6 } }
+                           : { text: dynamicTitle, font: { color: fontColor } },
             dragmode: 'pan',
             yaxis: {
                 title: 's', type: 'log',
@@ -2707,8 +2818,8 @@ ${gradingSectionHtml(tId)}
                 maxallowed: maxYLogAllowed, // Max zoom out / pan boundary
                 tickformat: '.2f', tickmode: 'linear', dtick: 1, domain: [yDomainStart, 1], gridcolor: gridColor, zerolinecolor: gridColor, color: fontColor, minor: { showgrid: true, gridcolor: minorGridColor }
             },
-            plot_bgcolor: bgColor, paper_bgcolor: bgColor, legend: { font: { color: fontColor }, x: 0.99, y: 0.99, xanchor: 'right', yanchor: 'top', bgcolor: isPdfMode ? '#fff' : (isDark ? 'rgba(30,30,30,0.8)' : 'rgba(255,255,255,0.8)') },
-            margin: { l: 120, r: 50, t: 50, b: 50 }, hovermode: 'closest', annotations: annotations
+            plot_bgcolor: bgColor, paper_bgcolor: bgColor, legend: { font: { color: fontColor, size: compact ? 10 : 12 }, x: 0.99, y: 0.99, xanchor: 'right', yanchor: 'top', bgcolor: isPdfMode ? '#fff' : (isDark ? 'rgba(30,30,30,0.8)' : 'rgba(255,255,255,0.8)') },
+            margin: compact ? { l: 78, r: 40, t: 64, b: 40 } : { l: 120, r: 50, t: 50, b: 50 }, hovermode: 'closest', annotations: annotations
         };
 
         axesConfig.forEach((axis, i) => {
@@ -2730,12 +2841,12 @@ ${gradingSectionHtml(tId)}
             };
 
             annotations.push({
-                x: 0, xref: 'paper', y: axisPos, yref: 'paper', text: `${axis.kv} kV`, showarrow: false, xanchor: 'right', yanchor: 'middle', xshift: -45, font: {size: 12, color: fontColor, weight: 'bold'}
+                x: 0, xref: 'paper', y: axisPos, yref: 'paper', text: `${axis.kv} kV`, showarrow: false, xanchor: 'right', yanchor: 'middle', xshift: compact ? -36 : -45, font: {size: compact ? 10 : 12, color: fontColor, weight: 'bold'}
             });
 
             if (isPrimary) {
                 annotations.push({
-                    x: 1, xref: 'paper', y: axisPos, yref: 'paper', text: `pri.A`, showarrow: false, xanchor: 'left', yanchor: 'middle', xshift: 15, font: {size: 12, color: fontColor, weight: 'bold'}
+                    x: 1, xref: 'paper', y: axisPos, yref: 'paper', text: `pri.A`, showarrow: false, xanchor: 'left', yanchor: 'middle', xshift: compact ? 6 : 15, font: {size: compact ? 10 : 12, color: fontColor, weight: 'bold'}
                 });
             }
         });
@@ -3000,7 +3111,7 @@ ${gradingSectionHtml(tId)}
 
                 try {
                     isPdfMode = true; generatePlot();
-                    const currentPlotHeight = document.getElementById('plotArea').clientHeight || 765;
+                    const currentPlotHeight = PDF_PLOT_HEIGHT;   // fixed, so the report looks the same from a phone or a desktop
                     const plotUrl = await Plotly.toImage('plotArea', {format: 'png', width: 1200, height: currentPlotHeight});
                     isPdfMode = false; generatePlot();
 
@@ -3031,9 +3142,99 @@ ${gradingSectionHtml(tId)}
             }
 
             if(previousActiveId) switchTab(previousActiveId, true);
-            doc.save(`TCC_Report_${project.general.project || 'Export'}.pdf`);
+            saveFile(doc.output('blob'), `TCC_Report_${project.general.project || 'Export'}.pdf`);
         });
     }
+
+    /* =========================
+       SAVING FILES (desktop download, phone share sheet)
+    ========================= */
+    const PDF_PLOT_HEIGHT = 765;   // px height of the plot image in the PDF, whatever the screen size
+
+    const isTouchDevice = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+    // On phones and tablets, a download link often does nothing useful (iOS opens the file in a
+    // viewer with no way back to an installed app). There, offer the system share sheet so the
+    // file can go to Files, Drive, email, etc. Desktops keep the normal download.
+    async function saveFile(blob, filename) {
+        if (isTouchDevice() && navigator.canShare && window.File) {
+            const file = new File([blob], filename, { type: blob.type });
+            if (navigator.canShare({ files: [file] })) {
+                try { await navigator.share({ files: [file], title: filename }); return; }
+                catch (e) { if (e && e.name === 'AbortError') return; /* otherwise fall back to a download */ }
+            }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    /* =========================
+       INSTALLABLE / OFFLINE APP (PWA)
+    ========================= */
+    let deferredInstallPrompt = null;
+    const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    function updateInstallButton() {
+        const btn = document.getElementById('installBtn'); if (!btn) return;
+        // Chrome / Edge / Android give us an install prompt; iOS Safari needs the Share menu, so show how
+        btn.classList.toggle('show', !isStandalone() && (!!deferredInstallPrompt || isIOS()));
+    }
+
+    async function installApp() {
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            try { await deferredInstallPrompt.userChoice; } catch (e) {}
+            deferredInstallPrompt = null; updateInstallButton();
+        } else {
+            openHelp('help-install');
+        }
+    }
+
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstallPrompt = e; updateInstallButton(); });
+    window.addEventListener('appinstalled', () => { deferredInstallPrompt = null; updateInstallButton(); showToast('TCC Plotter is installed. You can open it from your apps, also offline.'); });
+
+    function updateOnlineState() { document.body.classList.toggle('is-offline', !navigator.onLine); }
+    window.addEventListener('online', updateOnlineState);
+    window.addEventListener('offline', updateOnlineState);
+
+    function registerServiceWorker() {
+        // Service workers need http(s); opening index.html from disk skips this and still works online
+        if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
+        // Reload only when an update replaces a running version, not when the first install takes control
+        const hadController = !!navigator.serviceWorker.controller;
+        let reloading = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloading) { reloading = true; location.reload(); } });
+        // Ask the browser not to clear this app's saved data under storage pressure (best effort)
+        if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+        navigator.serviceWorker.register('sw.js').then(reg => {
+            const offerUpdate = worker => {
+                if (!worker || !navigator.serviceWorker.controller) return;   // first install: nothing to replace
+                showToast('A new version of the TCC Plotter is ready.', [{ label: 'Reload', onClick: () => { flushFocusedInput(); autosaveNow(); worker.postMessage('skipWaiting'); } }], true);
+            };
+            if (reg.waiting) offerUpdate(reg.waiting);
+            reg.addEventListener('updatefound', () => {
+                const w = reg.installing;
+                w && w.addEventListener('statechange', () => { if (w.state === 'installed') offerUpdate(w); });
+            });
+            // An installed app can stay open for days: look for updates when it comes back to the front
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && navigator.onLine) reg.update().catch(() => {}); });
+        }).catch(err => console.warn('Service worker registration failed', err));
+    }
+
+    // Re-draw the plot when the screen crosses the phone / desktop width (e.g. on rotation)
+    let lastCompact = null, resizeTimer = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+            const el = document.getElementById('plotArea'); if (!el || isPdfMode || !project) return;
+            const compact = el.clientWidth < 640;
+            if (lastCompact !== null && compact !== lastCompact) generatePlot();
+            lastCompact = compact;
+        }, 250);
+    });
 
     /* =========================
        STARTUP
@@ -3060,6 +3261,13 @@ ${gradingSectionHtml(tId)}
             resetHistory();
             if (autosaveAvailable) scheduleAutosave(); else setSaveStatus('off');
         }
+
+        document.getElementById('appVersionLabel').textContent = 'v' + APP_VERSION;
+        document.getElementById('helpVersion').textContent = 'v' + APP_VERSION;
+        lastCompact = document.getElementById('plotArea').clientWidth < 640;
+        updateOnlineState();
+        updateInstallButton();
+        registerServiceWorker();
     });
 </script>
 </body>
