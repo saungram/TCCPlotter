@@ -2,7 +2,7 @@
   "name": "TCC Plotter",
   "short_name": "TCC Plotter",
   "description": "Time-current curve plotter for protection coordination of relays, circuit breakers and fuses. Works offline.",
-  "id": "./",
+  "id": "/TCCPlotter/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

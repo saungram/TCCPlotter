@@ -4,7 +4,7 @@ A browser-based time-current curve (TCC) plotter for protection coordination of 
 
 It is a static web app with no build step and no server code. It can be **installed** on Windows, macOS, Linux, Android, iPhone and iPad, and works **offline**.
 
-![Version](https://img.shields.io/badge/version-1.10-8cc63f)
+![Version](https://img.shields.io/badge/version-1.10.1-8cc63f)
 
 **Open the app:** https://saungram.github.io/TCCPlotter/ (GitHub Pages, served from `main`).
 
@@ -45,6 +45,7 @@ It is a static web app with no build step and no server code. It can be **instal
 - After the first visit, everything the app needs is stored on the device by a service worker (`sw.js`), so it opens and works with no connection, including PDF reports.
 - Install and offline need the app to be served over **https** (or `localhost`). Opening `index.html` straight from disk still works, but without install or offline caching. To try it locally: `python -m http.server` in the repository folder, then open http://localhost:8000.
 - When a new version is published, the app shows *A new version is ready* with a **Reload** button. The project is autosaved first.
+- Each app on `saungram.github.io` needs its own manifest `id` (this one is `/TCCPlotter/`). A relative id such as `./` resolves to the site root, so two apps using it count as the same app and installing one replaces the other.
 - The installed app has its own autosave, separate from the browser tab. Use Export / Import to move a project between them.
 
 ## Third-party libraries (pinned)
