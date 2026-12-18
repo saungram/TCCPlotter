@@ -79,6 +79,16 @@ Bump `APP_VERSION` in **both** `index.html` and `sw.js`. The new service-worker 
 - Export writes `{ "app": "tcc-plotter", "schema": 3, "project": { ... } }` to `TCC_<job>_<project>_<date>.json`.
 - Import also accepts v67 exports and files from the v68 preview builds; they are converted on load. `examples/grading_example_v67-format.json` is a v67-style file with grading data you can import to try the grading check.
 
+## Examples
+
+| File | What it is |
+|---|---|
+| `examples/TCC_example_33-11kV_substation.json` | Worked example: a 33/11 kV, 20 MVA primary substation, an 11 kV feeder to a 1.6 MVA package substation, its LV board and a 63 A fuse circuit. Three tabs (LV and 11 kV feeder, 11 kV and 33 kV phase, 11 kV earth fault) with fault lines, upstream links, Dyn flags and damage curves set, so every grading check runs on import. All 26 checks pass. |
+| `examples/Example_33-11kV_Protection_Study_RevA.pdf` | The full study report for that example: SLD, protection SLD, fault levels, settings schedule with reasons, coordination curves, margin and damage checks, and recommendations. |
+| `examples/grading_example_v67-format.json` | A v67-style file with grading data, to try importing an old file. |
+
+The example network, settings, fuse curve and trip-unit curves are invented for illustration. They are not manufacturer data and must not be used on a real installation.
+
 ## Grading method (summary)
 
 | Device | Downstream time used | Upstream time used |
