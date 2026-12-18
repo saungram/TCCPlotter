@@ -4,6 +4,28 @@ All notable changes to the TCC Plotter. The app is `index.html`, with its librar
 
 Version numbering changes from build numbers (v67, v68) to `major.minor`; 1.10 follows v68.
 
+## 1.11 (2026-12-18)
+
+Fixes from a full test of 1.10.1.
+
+### Fixed
+- **TMS or DMT delay of 0 was plotted and graded as 1 s.** A 0 s definite-time delay (instantaneous) now plots at 0 s. A blank TMS still means 1.
+- **No input checks.** Values that cannot be right are now outlined red, explained on hover, and listed above the plot; the element is left off the plot and grading (or the value ignored) until fixed. Checks cover system and plot kV, pickups, TMS (above 0 for inverse curves), saturation (above 1), negative times, maximum current, fault current, breaker In / Ir / Isd / Ii / Ig, L band order, I clearing times and tolerances. Previously saturation of 1 stopped the relay tripping, below 1 gave a 0 s trip, and a negative kV produced a broken plot.
+- **Maximum Current was graded as "does not operate".** A fault above a relay's Maximum Current (or a breaker's curve end) is now reported as "Fault current beyond downstream / upstream curve end", a warning, instead of "Downstream does not operate" or "no backup". Damage checks say "Beyond device curve end".
+- **PDF legend covered the plot and lost curves.** On the PDF plot the legend now sits to the right of the plot, with the font sized so every curve fits.
+- **PDF title block text ran into the SHT NO. / REV NO. boxes.** Title and subtitle are shrunk to fit, and shortened with "…" if still too long.
+- **Overlapping labels.** Fault-line names at the same or nearby currents are stacked, operating-time labels are moved to the nearest free line on the same fault line, and a time that is the same on two fault lines at one current is printed once. Labels you have dragged keep their place.
+- **Placeholder text on reports.** Blank Drawing Title, Subtitle, Sheet and Rev no longer show "DIAGRAM OC-1", "GRID-SUPPLIED THREE PHASE FAULT" or "1" on screen or in the PDF.
+
+### Changed
+- Export and PDF file names use the Job No., Project and date (`TCC_<job>_<project>_<date>.json`, `TCC_Report_..._<date>.pdf`); characters not allowed in file names are removed.
+- Delete tab, New Project and a bad import no longer use browser pop-ups. Delete and New Project act at once and show a message with **Undo**.
+- On phones, a floating **Plot** button jumps to the plot and back (**Settings**), and lands below the sticky header.
+
+### Added
+- **IDMT curve starts at** (Plot Configuration, per tab): 1.0 (default), 1.05, 1.1, 1.2 or 1.3 × pickup, for plotting and grading. IEC 60255-151 defines the curves from about 1.1 × setting.
+- Help updated for all of the above; the CT ratio is noted as report-only.
+
 ## 1.10.1 (2026-12-18)
 
 ### Fixed

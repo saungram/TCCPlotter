@@ -35,6 +35,11 @@
             --footer-bg: #ffffff; --color-scheme: light; --accent-green: #8cc63f; 
         }
 
+        /* Invalid inputs (see validateTab) */
+        input.invalid, select.invalid, textarea.invalid { outline: 2px solid #e6194b; outline-offset: -1px; background-color: rgba(230, 25, 75, 0.08) !important; }
+        .input-issues { border-left: 4px solid #e6194b; background: rgba(230, 25, 75, 0.08); padding: 8px 12px; margin-bottom: 10px; border-radius: 4px; font-size: 13px; }
+        .input-issues ul { margin: 4px 0 0 0; padding-left: 20px; }
+
         [data-theme="dark"] {
             --bg-color: #121212; --surface-color: #1e1e1e; --text-color: #e0e0e0;
             --border-color: #333333; --input-bg: #2d2d2d; --input-text: #e0e0e0;
@@ -284,6 +289,13 @@
             .f-col-3 { width: 60%; }
         }
 
+        /* Phones: floating button to jump between the settings and the plot */
+        .plot-jump { display: none; }
+        @media (max-width: 700px) {
+            .plot-jump { display: flex; align-items: center; gap: 6px; position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px)); z-index: 1500;
+                padding: 12px 16px; border: none; border-radius: 24px; background: var(--accent-green); color: #1b2414; font-weight: bold; font-size: 15px; box-shadow: 0 3px 10px rgba(0,0,0,0.35); }
+        }
+
         @media (max-width: 420px) {
             .general-grid { grid-template-columns: 1fr; }
         }
@@ -297,6 +309,7 @@
 <body data-theme="dark">
 
 <div class="toast" id="toast"></div>
+<button class="plot-jump" id="plotJumpBtn" type="button" title="Jump to the plot"><i class="fa-solid fa-chart-line"></i> <span>Plot</span></button>
 
 <!-- ======================= IN-APP HELP ======================= -->
 <div class="help-overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
@@ -334,13 +347,15 @@
                     <table>
                         <tr><th>Setting</th><th>What it does</th></tr>
                         <tr><td>IDMT Curve Type</td><td>IEC SI / VI / EI / LTI (IEC 60255-151), IEEE MI / VI / EI (C37.112), or Definite Time.</td></tr>
-                        <tr><td>IDMT Pickup, TMS</td><td>Inverse element. For DMT, the TMS box is the delay in seconds.</td></tr>
-                        <tr><td>Saturation</td><td>Current (× pickup) above which the inverse curve stops falling.</td></tr>
+                        <tr><td>IDMT Pickup, TMS</td><td>Inverse element. For DMT, the TMS box is the delay in seconds and 0 s (instantaneous) is allowed. An inverse curve needs a TMS above 0. A blank TMS is taken as 1.</td></tr>
+                        <tr><td>Saturation</td><td>Current (× pickup) above which the inverse curve stops falling. Must be more than 1; blank = no saturation.</td></tr>
                         <tr><td>Minimum Trip Time</td><td>Floor on the inverse element time.</td></tr>
                         <tr><td>DMT-1, DMT-2</td><td>Two definite-time high-set stages. The fastest operating element wins.</td></tr>
-                        <tr><td>Maximum Current</td><td>Curve end (e.g. max fault level at that point). Blank = no limit.</td></tr>
+                        <tr><td>Maximum Current</td><td>Curve end (e.g. max fault level at that point). Blank = no limit. A fault line above it is reported in grading as "beyond curve end", not as "does not operate".</td></tr>
                         <tr><td>Upstream Device, Dyn, CTI</td><td>Grading links, see <a href="#help-grading">Grading</a>.</td></tr>
                     </table>
+                    <p><b>Where inverse curves start</b>: under Plot Configuration, <b>IDMT curve starts at</b> sets the first current of every inverse curve on the tab (1.0 × pickup by default). IEC 60255-151 defines the curves from about 1.1 × setting; pick 1.1 to match that. Definite time stages are not affected.</p>
+                    <p><b>Input checks</b>: values that cannot be right (a TMS of 0 on an inverse curve, saturation of 1 or less, a negative or zero pickup, current or kV) are outlined red and listed above the plot. Hover a red box to see why. The element is left off the plot and grading (or the value is ignored, where the message says so) until it is fixed. The CT ratio is shown in the report only; settings are entered in primary amps.</p>
                     <p>Copy <i class="fa-solid fa-copy"></i> / Paste <i class="fa-solid fa-paste"></i> in the Actions row copies one relay's settings onto another (colour is kept). The bin icon in the column header deletes the relay.</p>
                 </section>
 
@@ -377,7 +392,7 @@
                         <tr><td style="color:#3cb44b"><b>OK</b></td><td>Margin at the fault and below it meets the required margin.</td></tr>
                         <tr><td style="color:#f0a500"><b>Below CTI</b></td><td>Upstream is slower, but by less than required.</td></tr>
                         <tr><td style="color:#e6194b"><b>MIS-COORDINATED</b></td><td>Upstream operates first (or the curves cross below the fault level).</td></tr>
-                        <tr><td style="color:#e67e22"><b>Other</b></td><td>A device does not operate, or the fault current is beyond the fuse data.</td></tr>
+                        <tr><td style="color:#e67e22"><b>Other</b></td><td>A device does not operate, or the fault current is beyond a device's curve end (relay or breaker Maximum Current, or the last fuse point).</td></tr>
                     </table>
                     <div class="help-warn">Assumes a radial path: the same fault current flows through every device on the chain, referred between voltages by the kV ratio only. Motor contribution, infeeds and arc resistance are not modelled.</div>
                 </section>
@@ -396,14 +411,15 @@
                         <li><b>Move Marker Text</b> (toolbar): drag the time labels at fault crossings. <b>Delete Marker</b>: click a label or cross to remove it. Both can be undone.</li>
                         <li>Manual X/Y ranges under Plot Configuration set the starting view. X range can be given in any of the kV references.</li>
                         <li>Click a legend item to hide or show that curve on screen.</li>
+                        <li>Time labels and fault-line names are spaced out automatically so they do not print on top of each other. A label that has to move away from its crossing stays on the same fault line. When two fault lines share a current, a time that is the same on both is printed once. Drag a label with Move Marker Text to place it yourself.</li>
                     </ul>
                 </section>
 
                 <section id="help-saving"><h3>Saving &amp; files</h3>
                     <ul>
                         <li><b>Autosave</b>: every change is kept in this browser (the status next to the file buttons shows when). Reopening the file in the same browser restores your last session. Clearing browser data removes it, so Export anything you want to keep.</li>
-                        <li><i class="fa-solid fa-file-export"></i> <b>Export</b> saves a <code>.json</code> project file. <i class="fa-solid fa-file-import"></i> <b>Import</b> loads one; files from v67 and the v68 preview builds are converted automatically. Import can be undone.</li>
-                        <li><i class="fa-regular fa-file"></i> <b>New Project</b> starts again with one empty tab (also undoable).</li>
+                        <li><i class="fa-solid fa-file-export"></i> <b>Export</b> saves a <code>.json</code> project file, named from the Job No., Project and today's date (for example <code>TCC_P1234_Main_Sub_2026-12-18.json</code>). The PDF report is named the same way. <i class="fa-solid fa-file-import"></i> <b>Import</b> loads one; files from v67 and the v68 preview builds are converted automatically. Import can be undone.</li>
+                        <li><i class="fa-regular fa-file"></i> <b>New Project</b> starts again with one empty tab straight away. Press <b>Undo</b> in the message (or Ctrl+Z) to get the old project back. Deleting a plot tab works the same way.</li>
                     </ul>
                 </section>
 
@@ -421,12 +437,12 @@
                         <li><b>Updates</b>: when you are online the app checks for a new version. If there is one, a message offers <b>Reload</b>; your project is kept.</li>
                         <li>An <b>Offline</b> badge next to the title shows when there is no connection. Everything, including PDF reports, works offline.</li>
                         <li>The installed app keeps its own saved project, separate from the browser tab. Use Export / Import to move a project between them or between devices.</li>
-                        <li><b>Phones and tablets</b>: drag with one finger to pan the plot and use the <b>+ / &minus;</b> zoom buttons in the plot toolbar. Swipe the relay table and fault table sideways to see every column. On a phone, Export and PDF open the share sheet so you can save to Files, Drive or email.</li>
+                        <li><b>Phones and tablets</b>: drag with one finger to pan the plot and use the <b>+ / &minus;</b> zoom buttons in the plot toolbar. The green <b>Plot</b> button at the bottom right jumps to the plot; press it again (it then reads <b>Settings</b>) to go back to where you were. Swipe the relay table and fault table sideways to see every column. On a phone, Export and PDF open the share sheet so you can save to Files, Drive or email.</li>
                     </ul>
                 </section>
 
                 <section id="help-pdf"><h3>PDF report</h3>
-                    <p><i class="fa-solid fa-print"></i> builds an A4 landscape report with the title block on every page. For each tab it includes, in order: the relay settings table (if ticked), the fuse &amp; breaker settings table, the TCC plot, and the grading and damage tables (if "Include in PDF" is ticked in the grading section). Sheet numbers run as <code>Sheet/page</code>.</p>
+                    <p><i class="fa-solid fa-print"></i> builds an A4 landscape report with the title block on every page. On the plot page the legend sits to the right of the plot, with the text sized so every curve is listed. Long drawing titles are shrunk, then shortened, to fit the title block. Blank title-block fields print blank. For each tab it includes, in order: the relay settings table (if ticked), the fuse &amp; breaker settings table, the TCC plot, and the grading and damage tables (if "Include in PDF" is ticked in the grading section). Sheet numbers run as <code>Sheet/page</code>.</p>
                 </section>
 
                 <section id="help-keys"><h3>Keyboard shortcuts</h3>
@@ -523,6 +539,7 @@
             <button class="btn btn-secondary" onclick="navigateTab(1)" style="padding: 5px 15px;" title="Next Tab"><i class="fa-solid fa-arrow-right"></i></button>
         </div>
         
+        <div id="inputIssues" class="input-issues" role="status" hidden></div>
         <div id="plotArea"></div>
         
         <div class="aurecon-footer" style="margin-top: 20px;">
@@ -541,9 +558,9 @@
                 </svg>
             </div>
             <div class="f-col-3">
-                <div class="f-col-3-left"><div id="f_title">DIAGRAM OC-1</div><div id="f_subtitle" style="margin-top: 5px;">GRID-SUPPLIED THREE PHASE FAULT</div></div>
+                <div class="f-col-3-left"><div id="f_title">-</div><div id="f_subtitle" style="margin-top: 5px;"></div></div>
                 <div class="f-col-3-right">
-                    <div class="f-box-small">SHT NO.</div><div class="f-box-small" id="f_sheet" style="font-weight:bold;">1</div>
+                    <div class="f-box-small">SHT NO.</div><div class="f-box-small" id="f_sheet" style="font-weight:bold;">-</div>
                     <div class="f-box-small">REV NO.</div><div class="f-box-small" id="f_rev" style="font-weight:bold;">1</div>
                 </div>
             </div>
@@ -562,7 +579,7 @@
     /* ========================================================
        CONSTANTS
     ======================================================== */
-    const APP_VERSION = '1.10.1';       // keep in step with APP_VERSION in sw.js
+    const APP_VERSION = '1.11';       // keep in step with APP_VERSION in sw.js
     const SCHEMA_VERSION = 3;          // 2 = v68 data-autosave preview, 3 = v68 (devices + grading)
     const MIN_READ_SCHEMA = 2;
     const AUTOSAVE_KEY = 'tccPlotter.autosave';
@@ -597,8 +614,9 @@
     // Model field name -> DOM input id prefix (DOM ids are `${prefix}_${tabId}`)
     const CONFIG_INPUTS = {
         plotKv: 'g_plot_kv', plotKv2: 'g_plot_kv_2', plotKv3: 'g_plot_kv_3', xRangeRef: 'g_xrange_ref',
-        xMin: 'g_xmin', xMax: 'g_xmax', yMin: 'g_ymin', yMax: 'g_ymax'
+        xMin: 'g_xmin', xMax: 'g_xmax', yMin: 'g_ymin', yMax: 'g_ymax', idmtStart: 'g_idmt_start'
     };
+    const IDMT_START_OPTIONS = ['1', '1.05', '1.1', '1.2', '1.3'];
     const CONFIG_FIELDS = Object.keys(CONFIG_INPUTS);
 
     /* ========================================================
@@ -642,7 +660,7 @@
     const markerKey = (faultId, relayId) => `${faultId}:${relayId}`;
 
     function defaultConfig() {
-        return { plotKv: '11', plotKv2: '', plotKv3: '', xRangeRef: 'Primary', xMin: '', xMax: '', yMin: '', yMax: '' };
+        return { plotKv: '11', plotKv2: '', plotKv3: '', xRangeRef: 'Primary', xMin: '', xMax: '', yMin: '', yMax: '', idmtStart: '1' };
     }
 
     function createEmptyProject() {
@@ -761,6 +779,7 @@
             keepId(tab, t.id);
             tab.includeRelays = t.includeRelays !== false;
             if (t.config) CONFIG_FIELDS.forEach(f => { if (t.config[f] !== undefined && t.config[f] !== null) tab.config[f] = str(t.config[f]); });
+            if (!IDMT_START_OPTIONS.includes(tab.config.idmtStart)) tab.config.idmtStart = '1';
             (Array.isArray(t.relays) ? t.relays : []).forEach((r, j) => { const nr = makeRelay(j + 1, r); keepId(nr, r.id); tab.relays.push(nr); });
             (Array.isArray(t.faults) ? t.faults : []).forEach((f, j) => { const nf = makeFault(j + 1, f); keepId(nf, f.id); tab.faults.push(nf); });
             (Array.isArray(t.devices) ? t.devices : []).forEach(d => { const nd = sanitizeDevice(d, tab); if (nd) { keepId(nd, d.id); tab.devices.push(nd); } });
@@ -963,6 +982,28 @@
         el.dataset.state = state;
     }
 
+    /* =========================
+       PHONE: JUMP TO PLOT AND BACK
+    ========================= */
+    (function setupPlotJump() {
+        const btn = document.getElementById('plotJumpBtn'); if (!btn) return;
+        let returnY = null;
+        const headerH = () => { const h = document.querySelector('.header'); return h ? h.getBoundingClientRect().height : 0; };
+        const plotTop = () => document.getElementById('plotArea').getBoundingClientRect().top + window.scrollY - headerH() - 60;
+        const atPlot = () => Math.abs(window.scrollY - plotTop()) < window.innerHeight * 0.5;
+        const refresh = () => {
+            const back = atPlot() && returnY !== null;
+            btn.innerHTML = back ? '<i class="fa-solid fa-sliders"></i> <span>Settings</span>' : '<i class="fa-solid fa-chart-line"></i> <span>Plot</span>';
+            btn.title = back ? 'Back to where you were in the settings' : 'Jump to the plot';
+        };
+        btn.addEventListener('click', () => {
+            if (atPlot() && returnY !== null) { window.scrollTo({ top: returnY, behavior: 'smooth' }); returnY = null; }
+            else { returnY = window.scrollY; window.scrollTo({ top: plotTop(), behavior: 'smooth' }); }
+            setTimeout(refresh, 600);
+        });
+        window.addEventListener('scroll', () => { clearTimeout(btn._t); btn._t = setTimeout(refresh, 120); }, { passive: true });
+    })();
+
     window.addEventListener('beforeunload', () => { if (autosaveTimer) autosaveNow(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && autosaveTimer) autosaveNow(); });
 
@@ -1003,8 +1044,8 @@
         const g = project.general;
         const set = (id, v, dflt) => { const el = document.getElementById(id); if (el) el.textContent = v || dflt; };
         set('f_client', g.client, '-'); set('f_project', g.project, '-'); set('f_date', g.date, '-'); set('f_eng', g.eng, '-');
-        set('f_job', g.job, '-'); set('f_check', g.check, '-'); set('f_title', g.title, 'DIAGRAM OC-1');
-        set('f_subtitle', g.subtitle, 'GRID-SUPPLIED THREE PHASE FAULT'); set('f_sheet', g.sheet, '1'); set('f_rev', g.rev, '1');
+        set('f_job', g.job, '-'); set('f_check', g.check, '-'); set('f_title', g.title, '-');
+        set('f_subtitle', g.subtitle, ''); set('f_sheet', g.sheet, '-'); set('f_rev', g.rev, '-');
     }
 
     function renderGeneral() {
@@ -1149,6 +1190,11 @@
                     <div class="form-group"><label>Manual Y Min (s)</label><input type="number" id="g_ymin_${tId}" step="any" placeholder="0.01"></div>
                     <div class="form-group"><label>Manual Y Max (s)</label><input type="number" id="g_ymax_${tId}" step="any" placeholder="1000"></div>
                 </div>
+
+                <h4 class="section-subtitle">Relay Curves</h4>
+                <div class="settings-grid">
+                    <div class="form-group" title="IEC 60255-151 defines inverse curves from about 1.1 × setting. Pick where the plotted and graded IDMT curve should start."><label>IDMT curve starts at <i class="fa-regular fa-circle-question"></i></label><select id="g_idmt_start_${tId}">${IDMT_START_OPTIONS.map(o => `<option value="${o}">${o === '1' ? '1.0 × pickup (default)' : o + ' × pickup'}</option>`).join('')}</select></div>
+                </div>
             </div>
 ${gradingSectionHtml(tId)}
         `;
@@ -1255,10 +1301,11 @@ ${gradingSectionHtml(tId)}
 
     function deleteTab(tId) {
         if (project.tabs.length <= 1) {
-            alert("Cannot delete the last remaining tab.");
+            showToast('The only plot tab cannot be deleted. Add another tab first.');
             return;
         }
-        if (confirm("Are you sure you want to delete this tab and all its settings? (You can undo this.)")) {
+        {
+            const delName = (getTab(tId) || {}).name || 'tab';
             document.getElementById(`tabBtn_${tId}`).remove();
             document.getElementById(`pane_${tId}`).remove();
             const index = project.tabs.findIndex(t => t.id === tId);
@@ -1268,6 +1315,7 @@ ${gradingSectionHtml(tId)}
                 if (next) switchTab(next.id);
             }
             commit();
+            showToast(`Deleted <b>${escHtml(delName)}</b>.`, [{ label: 'Undo', onClick: undo }]);
         }
     }
 
@@ -1725,8 +1773,9 @@ ${gradingSectionHtml(tId)}
     }
 
     function breakerAmps(d) {
-        const In = parseFloat(d.In) || 0, Ir = (parseFloat(d.Ir) || 1) * In;
-        return { In, Ir, Isd: (parseFloat(d.Isd) || 0) * Ir, Ii: (parseFloat(d.Ii) || 0) * In, Ig: (parseFloat(d.Ig) || 0) * In };
+        const pos = (v, def) => { const x = parseFloat(v); return x > 0 ? x : def; };   // invalid (<= 0) -> default / off
+        const In = pos(d.In, 0), Ir = pos(d.Ir, 1) * In;
+        return { In, Ir, Isd: pos(d.Isd, 0) * Ir, Ii: pos(d.Ii, 0) * In, Ig: pos(d.Ig, 0) * In };
     }
 
     function updateBreakerSummary(d) {
@@ -1851,7 +1900,7 @@ ${gradingSectionHtml(tId)}
 
     // Builds the plot-ready form of a device: currents scaled to the primary plot voltage.
     function buildPlotDevice(d, plotKv) {
-        const sysKv = parseFloat(d.sysKv); if (!sysKv || !plotKv) return null;
+        const sysKv = parseFloat(d.sysKv); if (!(sysKv > 0) || !(plotKv > 0)) return null;
         const sf = sysKv / plotKv;
         if (d.kind === 'fuse') {
             let mm = parsePoints(d.mm).map(p => [p[0] * sf, p[1]]);
@@ -1859,19 +1908,20 @@ ${gradingSectionHtml(tId)}
             let guessed = false;
             if (mm.length < 2 && tc.length < 2) return null;
             if (mm.length < 2 || tc.length < 2) {   // single curve: build band from ± current tolerance (guess)
-                const tol = (parseFloat(d.tol) || 0) / 100, base = mm.length >= 2 ? mm : tc;
+                const tolV = parseFloat(d.tol), tol = tolV >= 0 && tolV < 100 ? tolV / 100 : 0.1, base = mm.length >= 2 ? mm : tc;
                 mm = base.map(p => [p[0] * (1 - tol), p[1]]); tc = base.map(p => [p[0] * (1 + tol), p[1]]); guessed = true;
             }
             return { kind: 'fuse', src: d, name: d.name || 'Fuse', color: d.color, lo: mm, hi: tc, guessed,
                 minI: mm[0][0], maxI: tc[tc.length - 1][0] };
         }
         const a = breakerAmps(d); if (!a.In) return null;
-        const num = (v, def) => { const x = parseFloat(v); return isNaN(x) ? def : x; };
+        const num = (v, def) => { const x = parseFloat(v); return isNaN(x) || x < 0 ? def : x; };
+        const pct = (v, def) => { const x = num(v, def); return x < 100 ? x / 100 : def / 100; };
         const b = { kind: 'breaker', src: d, name: d.name || 'Breaker', color: d.color,
             Ir: a.Ir * sf, Isd: a.Isd * sf, Ii: a.Ii * sf, Ig: a.Ig * sf,
             lOn: !!d.lOn, sOn: !!d.sOn && a.Isd > 0, iOn: !!d.iOn && a.Ii > 0, gOn: !!d.gOn && a.Ig > 0, sI2t: !!d.sI2t,
             tr: num(d.tr, 1), tsd: num(d.tsd, 0.1), tg: num(d.tg, 0.2), tIlo: num(d.tIlo, 0.01), tIhi: num(d.tIhi, 0.05),
-            lLo: num(d.lLo, 1.05), lHi: num(d.lHi, 1.2), tolP: num(d.tolP, 10) / 100, tolT: num(d.tolT, 20) / 100,
+            lLo: num(d.lLo, 1.05), lHi: num(d.lHi, 1.2), tolP: pct(d.tolP, 10), tolT: pct(d.tolT, 20),
             Imax: parseFloat(d.Imax) > 0 ? parseFloat(d.Imax) * sf : Infinity };
         const picks = [b.lOn ? b.Ir * b.lLo : Infinity, b.sOn ? b.Isd * (1 - b.tolP) : Infinity, b.iOn ? b.Ii * (1 - b.tolP) : Infinity];
         b.minI = Math.min(...picks); b.maxI = b.iOn ? b.Ii * (1 + b.tolP) : (b.sOn ? b.Isd * (1 + b.tolP) * 3 : b.Ir * 20);
@@ -2055,22 +2105,135 @@ ${gradingSectionHtml(tId)}
     function fmtS(v) { if (v === Infinity) return 'No trip'; if (!isFinite(v)) return '-'; return v.toFixed(3); }
 
     // Relay -> object for calcTimePoint (currents in plot-kV amps). Shared by the plot and grading.
-    function buildPlotRelay(relay, idx, plotKv) {
+    // Invalid settings (see relayIssues) switch that element off instead of drawing a wrong curve.
+    function buildPlotRelay(relay, idx, plotKv, idmtStart) {
         const sysKv = parseFloat(relay.sysKv);
-        if (!sysKv || !plotKv) return null;
+        if (!(sysKv > 0) || !(plotKv > 0)) return null;
         const sf = sysKv / plotKv;
-        let parsedIdmt = relay.idmtPickup === '' ? Infinity : parseFloat(relay.idmtPickup) * sf;
-        if (isNaN(parsedIdmt)) parsedIdmt = Infinity;
-        let parsedMax = relay.maxCurrent === '' ? Infinity : parseFloat(relay.maxCurrent) * sf;
-        if (isNaN(parsedMax)) parsedMax = Infinity;
+        const isDMT = relay.curveType === 'Definite Time (DMT)';
+        const num = v => (v === '' || v === null || v === undefined) ? NaN : parseFloat(v);
+        const pos = v => { const x = num(v); return x > 0 ? x : NaN; };          // > 0, else NaN
+        const nonNeg = v => { const x = num(v); return x >= 0 ? x : NaN; };      // >= 0, else NaN
+        // TMS / DMT delay: blank = 1 (as before). 0 is a real setting for a DMT (instantaneous) but not for an inverse curve.
+        const tmsRaw = num(relay.tms);
+        let tms = isNaN(tmsRaw) ? 1 : tmsRaw;
+        let idmtPickup = pos(relay.idmtPickup) * sf;
+        if (isNaN(idmtPickup) || tms < 0 || (!isDMT && tms === 0)) idmtPickup = Infinity;
+        const sat = num(relay.saturation);
+        const d1P = pos(relay.dmt1Pickup) * sf, d2P = pos(relay.dmt2Pickup) * sf;
+        const d1T = num(relay.dmt1Time), d2T = num(relay.dmt2Time);
+        const maxC = pos(relay.maxCurrent) * sf;
+        const startV = parseFloat(idmtStart);
         return {
             id: relay.id, color: relay.color, name: relayLabel(relay, idx), curve: relay.curveType,
-            tms: parseFloat(relay.tms) || 1, idmtPickup: parsedIdmt,
-            saturation: parseFloat(relay.saturation) || Infinity, minTrip: parseFloat(relay.minTrip) || 0,
-            d1Pickup: parseFloat(relay.dmt1Pickup) * sf || Infinity, d1Time: parseFloat(relay.dmt1Time) || 0,
-            d2Pickup: parseFloat(relay.dmt2Pickup) * sf || Infinity, d2Time: parseFloat(relay.dmt2Time) || 0,
-            maxCurrent: parsedMax
+            tms, idmtPickup,
+            saturation: sat > 1 ? sat : Infinity, minTrip: nonNeg(relay.minTrip) || 0,
+            idmtStart: startV >= 1 ? startV : 1,
+            d1Pickup: isNaN(d1P) || d1T < 0 ? Infinity : d1P, d1Time: isNaN(d1T) ? 0 : d1T,
+            d2Pickup: isNaN(d2P) || d2T < 0 ? Infinity : d2P, d2Time: isNaN(d2T) ? 0 : d2T,
+            maxCurrent: isNaN(maxC) ? Infinity : maxC
         };
+    }
+
+    /* ---------- Input checks ----------
+       Each returns { field: message } for values that cannot be right. The plot and grading
+       skip the affected element; the box is outlined red and listed above the plot. */
+    function relayIssues(r) {
+        const out = {}, isDMT = r.curveType === 'Definite Time (DMT)';
+        const v = k => (r[k] === '' || r[k] === null || r[k] === undefined) ? null : parseFloat(r[k]);
+        const bad = (k, cond, msg) => { const x = v(k); if (x !== null && (isNaN(x) || cond(x))) out[k] = msg; };
+        if (v('sysKv') === null) out.sysKv = 'System voltage is needed to plot this relay';
+        bad('sysKv', x => x <= 0, 'System voltage must be more than 0');
+        bad('idmtPickup', x => x <= 0, 'Pickup must be more than 0');
+        if (isDMT) bad('tms', x => x < 0, 'DMT delay cannot be negative');
+        else bad('tms', x => x <= 0, 'TMS must be more than 0 for an inverse curve');
+        if (!isDMT) bad('saturation', x => x <= 1, 'Saturation must be more than 1 × pickup (ignored)');
+        if (!isDMT) bad('minTrip', x => x < 0, 'Minimum trip time cannot be negative (ignored)');
+        bad('dmt1Pickup', x => x <= 0, 'Pickup must be more than 0');
+        bad('dmt2Pickup', x => x <= 0, 'Pickup must be more than 0');
+        bad('dmt1Time', x => x < 0, 'Time delay cannot be negative');
+        bad('dmt2Time', x => x < 0, 'Time delay cannot be negative');
+        bad('maxCurrent', x => x <= 0, 'Maximum current must be more than 0 (ignored)');
+        bad('ctiOverride', x => x < 0, 'Margin cannot be negative (tab value used)');
+        return out;
+    }
+
+    function deviceIssues(d) {
+        const out = {};
+        const v = k => (d[k] === '' || d[k] === null || d[k] === undefined) ? null : parseFloat(d[k]);
+        const bad = (k, cond, msg) => { const x = v(k); if (x !== null && (isNaN(x) || cond(x))) out[k] = msg; };
+        if (v('sysKv') === null) out.sysKv = 'System voltage is needed to plot this device';
+        bad('sysKv', x => x <= 0, 'System voltage must be more than 0');
+        bad('ctiOverride', x => x < 0, 'Margin cannot be negative (tab value used)');
+        if (d.kind === 'fuse') {
+            bad('tol', x => x < 0 || x >= 100, 'Band must be between 0 and 100 %');
+            return out;
+        }
+        if (v('In') === null) out.In = 'Rated current In is needed to plot this breaker';
+        bad('In', x => x <= 0, 'In must be more than 0');
+        bad('Imax', x => x <= 0, 'Maximum current must be more than 0 (ignored)');
+        const on = { Ir: d.lOn, tr: d.lOn, lLo: d.lOn, lHi: d.lOn, Isd: d.sOn, tsd: d.sOn, Ii: d.iOn, Ig: d.gOn, tg: d.gOn };
+        const badOn = (k, cond, msg) => { if (on[k] !== false) bad(k, cond, msg); };
+        ['Ir', 'Isd', 'Ii', 'Ig'].forEach(k => badOn(k, x => x <= 0, 'Setting must be more than 0'));
+        ['tr', 'tsd', 'tg', 'tIlo', 'tIhi'].forEach(k => badOn(k, x => x < 0, 'Time cannot be negative'));
+        badOn('lLo', x => x < 1, 'Must be 1 or more');
+        badOn('lHi', x => x < 1, 'Must be 1 or more');
+        if (!out.lLo && !out.lHi && v('lLo') !== null && v('lHi') !== null && v('lHi') < v('lLo')) out.lHi = '"Trips above" must not be below "No-trip below"';
+        if (!out.tIlo && !out.tIhi && v('tIlo') !== null && v('tIhi') !== null && v('tIhi') < v('tIlo')) out.tIhi = 'Max clearing time must not be below the min time';
+        bad('tolP', x => x < 0 || x >= 100, 'Tolerance must be between 0 and 100 %');
+        bad('tolT', x => x < 0 || x >= 100, 'Tolerance must be between 0 and 100 %');
+        return out;
+    }
+
+    function devFieldLabel(k) {
+        if (k === 'ctiOverride') return 'Margin to Upstream';
+        const all = fuseFields.concat(...breakerGroups.map(g => g.fields));
+        const f = all.find(x => x.k === k); return f ? f.label : k;
+    }
+
+    function markField(el, msg) {
+        if (!el) return;
+        el.classList.toggle('invalid', !!msg);
+        if (msg) { el.title = msg; el.setAttribute('aria-invalid', 'true'); }
+        else if (el.hasAttribute('aria-invalid')) { el.removeAttribute('title'); el.removeAttribute('aria-invalid'); }
+    }
+
+    // Outlines bad inputs on a tab and returns a list of "Device: message" lines.
+    function validateTab(tab) {
+        const list = [];
+        const kv = parseFloat(tab.config.plotKv);
+        const kvMsg = !(kv > 0) ? 'Primary Plot kV must be more than 0' : '';
+        markField(document.getElementById(`g_plot_kv_${tab.id}`), kvMsg);
+        if (kvMsg) list.push(kvMsg);
+        ['plotKv2', 'plotKv3'].forEach(k => {
+            const x = tab.config[k], msg = x !== '' && !(parseFloat(x) > 0) ? 'Plot kV must be more than 0' : '';
+            markField(document.getElementById(`${CONFIG_INPUTS[k]}_${tab.id}`), msg);
+            if (msg) list.push((k === 'plotKv2' ? 'Secondary' : 'Tertiary') + ' kV: ' + msg);
+        });
+        tab.relays.forEach((r, i) => {
+            const iss = relayIssues(r);
+            RELAY_FIELDS.forEach(f => markField(document.getElementById(`${f}_${r.id}`), iss[f]));
+            Object.entries(iss).forEach(([f, m]) => list.push(`${relayLabel(r, i)}, ${parameters.find(p => p.id === f).label}: ${m}`));
+        });
+        (tab.devices || []).forEach(d => {
+            const iss = deviceIssues(d);
+            document.querySelectorAll(`[data-dev="${d.id}"][data-key]`).forEach(el => markField(el, iss[el.dataset.key]));
+            Object.entries(iss).forEach(([f, m]) => list.push(`${d.name || 'Device'}, ${devFieldLabel(f)}: ${m}`));
+        });
+        tab.faults.forEach(f => {
+            const x = f.current, msg = x !== '' && !(parseFloat(x) > 0) ? 'Fault current must be more than 0 (line not drawn)' : '';
+            markField(document.getElementById(`faultCurrent_${f.id}`), msg);
+            if (msg) list.push(`${f.name || 'Fault'}: ${msg}`);
+        });
+        return list;
+    }
+
+    function showInputIssues(list) {
+        const box = document.getElementById('inputIssues'); if (!box) return;
+        if (!list.length) { box.hidden = true; box.innerHTML = ''; return; }
+        const shown = list.slice(0, 6).map(t => `<li>${escHtml(t)}</li>`).join('') + (list.length > 6 ? `<li>…and ${list.length - 6} more (red boxes)</li>` : '');
+        box.innerHTML = `<b><i class="fa-solid fa-triangle-exclamation"></i> ${list.length} setting${list.length > 1 ? 's need' : ' needs'} checking.</b> The affected element is left off the plot and grading until it is fixed.<ul>${shown}</ul>`;
+        box.hidden = false;
     }
 
     // Fuse edge in grading: below the first point = does not operate; above the last point = outside data (NaN)
@@ -2088,11 +2251,12 @@ ${gradingSectionHtml(tId)}
         const out = [];
         const link = (src) => ({ upstream: src.upstream || '', dynUp: src.dynUp === 'Yes', cti: parseFloat(src.ctiOverride) });
         tab.relays.forEach((r, i) => {
-            const pr = buildPlotRelay(r, i, plotKv); if (!pr) return;
+            const pr = buildPlotRelay(r, i, plotKv, tab.config.idmtStart); if (!pr) return;
             out.push(Object.assign({
                 id: r.id, kind: 'relay', name: pr.name, color: r.color, sysKv: parseFloat(r.sysKv), plotKv,
                 lowI: Math.min(pr.idmtPickup, pr.d1Pickup, pr.d2Pickup),
-                times: (I) => { const t = calcTimePoint(I, pr); return [t, t]; }
+                // Above Maximum Current the curve has ended: NaN = "beyond curve data", not "does not trip"
+                times: (I) => { const t = I > pr.maxCurrent * (1 + 1e-9) ? NaN : calcTimePoint(I, pr); return [t, t]; }
             }, link(r)));
         });
         (tab.devices || []).forEach(d => {
@@ -2105,6 +2269,7 @@ ${gradingSectionHtml(tId)}
                 base.lowI = pd.phaseMinI;
                 base.lowIPE = pd.minI;
                 base.times = (I, pattern) => {
+                    if (I > pd.Imax * (1 + 1e-9)) return [NaN, NaN];   // beyond the breaker's Maximum Current
                     let lo = breakerTime(I, pd, 'lo'), hi = breakerTime(I, pd, 'hi');
                     if (pattern === 'PE' && pd.gOn) { lo = Math.min(lo, groundTime(I, pd, 'lo')); hi = Math.min(hi, groundTime(I, pd, 'hi')); }
                     return [lo, hi];
@@ -2156,7 +2321,7 @@ ${gradingSectionHtml(tId)}
                 }
             }
             let status, level;
-            if (Number.isNaN(tD) || Number.isNaN(tU)) { status = 'Fault current beyond fuse curve data'; level = 'warn'; }
+            if (Number.isNaN(tD) || Number.isNaN(tU)) { status = `Fault current beyond ${Number.isNaN(tD) ? 'downstream' : 'upstream'} curve end (Maximum Current or last fuse point)`; level = 'warn'; }
             else if (!isFinite(tD) && !isFinite(tU)) { status = 'Neither operates'; level = 'warn'; }
             else if (!isFinite(tD)) { status = 'Downstream does not operate'; level = 'warn'; }
             else if (!isFinite(tU)) { status = 'Upstream does not see fault (no backup)'; level = 'info'; }
@@ -2283,7 +2448,7 @@ ${gradingSectionHtml(tId)}
             if (worst) row.worst = `${devA(worst.I)}: device ${fmtS(worst.tDev)} s vs damage ${fmtS(worst.tDmg)} s`;
             if (worst && worst.m <= 0) { row.status = 'DAMAGE CURVE CROSSED'; row.level = 'fail'; }
             else if (unprotected) { row.status = `Device does not operate at ${devA(unprotected.I)} (damage ${fmtS(unprotected.tDmg)} s)`; row.level = 'warn'; }
-            else if (beyond) { row.status = `Beyond fuse curve data from ${devA(beyond.I)}`; row.level = 'warn'; }
+            else if (beyond) { row.status = `Beyond device curve end from ${devA(beyond.I)}`; row.level = 'warn'; }
             else if (worst) { row.status = 'Protected'; row.level = 'ok'; }
             return row;
         });
@@ -2505,10 +2670,18 @@ ${gradingSectionHtml(tId)}
     /* =========================
        PROJECT FILE IO
     ========================= */
+    // "<job> <project>_<yyyy-mm-dd>" with characters that are not allowed in file names removed
+    function fileBaseName() {
+        const g = project.general;
+        const name = [g.job, g.project].filter(Boolean).join(' ').replace(/[\\/:*?"<>|\x00-\x1f]+/g, '-').replace(/\s+/g, '_').replace(/^[-_.]+|[-_.]+$/g, '').slice(0, 80);
+        const d = new Date(), date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        return (name ? name + '_' : 'Project_') + date;
+    }
+
     function exportDataJSON() {
         flushFocusedInput();
         const exportObj = { app: 'tcc-plotter', schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), project };
-        saveFile(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }), 'TCC_Settings.json');
+        saveFile(new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' }), `TCC_${fileBaseName()}.json`);
     }
 
     // Accepts both the new format and v67 (and earlier) exports
@@ -2531,7 +2704,7 @@ ${gradingSectionHtml(tId)}
         reader.onload = function(e) {
             let loaded;
             try { loaded = parseProjectFile(JSON.parse(e.target.result)); }
-            catch (err) { alert(err instanceof SyntaxError ? "Invalid JSON file" : err.message); return; }
+            catch (err) { showToast(err instanceof SyntaxError ? 'That file is not a valid JSON project file.' : escHtml(err.message)); return; }
             globalTabClipboard = null;
             loadProject(loaded, true); // importing is an undoable step
             showToast(`Imported <b>${file.name.replace(/[&<>"]/g, '')}</b>. Press Undo to go back to your previous project.`);
@@ -2540,12 +2713,12 @@ ${gradingSectionHtml(tId)}
     }
 
     function newProject() {
-        if (!confirm('Start a new, empty project? The current one is replaced (you can still Undo, or Export it first to keep a file copy).')) return;
         const p = createEmptyProject();
         p.tabs.push(createDefaultTab(p));
         p.activeTabId = p.tabs[0].id;
         globalTabClipboard = null;
         loadProject(p, true);
+        showToast('Started a new, empty project.', [{ label: 'Undo', onClick: undo }]);
     }
 
     /* =========================
@@ -2567,7 +2740,7 @@ ${gradingSectionHtml(tId)}
                 t_final = r.tms;
             }
         } else {
-            if (r.idmtPickup !== Infinity && I_primary >= r.idmtPickup * 1.0001) {
+            if (r.idmtPickup !== Infinity && I_primary >= r.idmtPickup * Math.max(1.0001, r.idmtStart || 1)) {
                 let calcI = Math.min(I_primary, r.idmtPickup * r.saturation);
                 const ratio = calcI / r.idmtPickup; const c = curvesParams[r.curve];
                 let t_idmt = c.type === 'iec' ? r.tms * (c.k / (Math.pow(ratio, c.alpha) - 1)) : r.tms * ((c.A / (Math.pow(ratio, c.p) - 1)) + c.B);
@@ -2588,13 +2761,51 @@ ${gradingSectionHtml(tId)}
     function generatePlot() {
         const tab = project && activeTab();
         if (!tab) return;
+        if (!isPdfMode) showInputIssues(validateTab(tab));
 
         const plotKv = parseFloat(tab.config.plotKv);
-        if (!plotKv) { Plotly.purge('plotArea'); updateGradingPanel(tab); return; }
+        if (!(plotKv > 0)) { Plotly.purge('plotArea'); updateGradingPanel(tab); return; }
 
-        const activePlotRelays = tab.relays.map((relay, idx) => buildPlotRelay(relay, idx, plotKv)).filter(Boolean);
+        const activePlotRelays = tab.relays.map((relay, idx) => buildPlotRelay(relay, idx, plotKv, tab.config.idmtStart)).filter(Boolean);
         renderPlotly(activePlotRelays, tab, collectPlotDevices(tab, plotKv), damageTraces(tab, plotKv));
         updateGradingPanel(tab);
+    }
+
+    // Moves automatically placed labels apart so they do not print on top of each other.
+    // Labels are treated as boxes (log-current × log-time, sized from the text length and the
+    // current view) and pushed up until they clear every label already placed. Fault-line names
+    // along the bottom are stacked the same way. Labels the user has dragged keep their position.
+    // Helper keys (_...) are removed before plotting.
+    function declutterLabels(annotations, xRange, yRange, compact) {
+        const plotW = compact ? 300 : 1000, plotH = compact ? 420 : 600;   // rough plot size in px, only sets the spacing
+        const pxX = (xRange[1] - xRange[0]) / plotW, pxY = (yRange[1] - yRange[0]) / plotH;
+        const charPx = compact ? 6 : 7, lineH = (compact ? 14 : 15) * pxY;
+        const width = a => (String(a.text).replace(/<[^>]*>/g, '').length * charPx + 8) * pxX;
+        const clash = (p, q) => p.x < q.x + q.w && q.x < p.x + p.w && Math.abs(p.y - q.y) < lineH;
+
+        const names = annotations.filter(a => a._xPrim !== undefined && a._name).sort((a, b) => a._xPrim - b._xPrim);
+        const placedN = []; let nameRows = 0;
+        names.forEach(a => {
+            const box = { x: a._xPrim - width(a) / 2, w: width(a), y: 0 };
+            while (placedN.some(q => clash(box, q))) box.y += lineH;
+            placedN.push(box); const row = Math.round(box.y / lineH); nameRows = Math.max(nameRows, row + 1); a.yshift = 5 + row * 15;
+        });
+
+        const auto = annotations.filter(a => a._xPrim !== undefined && !a._name).sort((a, b) => a.y - b.y);
+        const fixed = annotations.filter(a => a._fixedX !== undefined).map(a => ({ x: a._fixedX, w: width(a), y: a.y }));
+        const placed = fixed.slice(), seen = [];
+        auto.forEach(a => {
+            // the same time at the same current (two fault lines at one current, or identical devices): print it once
+            if (seen.some(q => Math.abs(q.x - a._xPrim) < 1e-6 && q.text === a.text && Math.abs(q.y - a.y) < 1e-6)) { a.visible = false; return; }
+            seen.push({ x: a._xPrim, text: a.text, y: a.y });
+            // nearest free slot: 0, +1, -1, +2, -2 ... line heights from the crossing point
+            const box = { x: a._xPrim + 5 * pxX, w: width(a), y: a.y }, y0 = a.y;
+            const floor = yRange[0] + (nameRows + 0.5) * lineH;   // keep clear of the fault names along the bottom
+            const free = () => box.y >= floor && !placed.some(q => clash(box, q));
+            for (let k = 1; !free() && k < 400; k++) box.y = y0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * lineH;
+            placed.push(box); a.y = box.y;
+        });
+        annotations.forEach(a => { delete a._xPrim; delete a._name; delete a._fixedX; });
     }
 
     function renderPlotly(activePlotRelays, tab, plotDevices = [], dmgTraces = []) {
@@ -2680,7 +2891,7 @@ ${gradingSectionHtml(tId)}
 
                 if (t !== Infinity) {
                     if (yData.length === 0) {
-                        let minPickup = Math.min(r.idmtPickup, r.d1Pickup, r.d2Pickup);
+                        let minPickup = Math.min(r.curve === 'Definite Time (DMT)' ? r.idmtPickup : r.idmtPickup * r.idmtStart, r.d1Pickup, r.d2Pickup);
                         if (minPickup !== Infinity && minPickup <= r.maxCurrent) {
                             xData.push(minPickup); yData.push(dataYMax);
 
@@ -2737,6 +2948,7 @@ ${gradingSectionHtml(tId)}
 
             annotations.push({
                 x: Math.log10(current), xref: targetAxisStr, y: yDomainStart, yref: 'paper', text: fault.name, showarrow: false, yanchor: 'bottom', yshift: 5,
+                _xPrim: Math.log10(primaryAmpsEquivalent), _name: true,
                 font: { size: 12, color: fontColor, weight: 'bold' }
             });
 
@@ -2759,6 +2971,7 @@ ${gradingSectionHtml(tId)}
                         // 2. Draw the text as a standalone Layout Annotation
                         let ax_x = mState.x !== undefined ? mState.x : Math.log10(current);
                         let ax_y = mState.y !== undefined ? mState.y : Math.log10(t);
+                        const autoPos = mState.y === undefined;
 
                         annotations.push({
                             x: ax_x, y: ax_y,
@@ -2768,7 +2981,8 @@ ${gradingSectionHtml(tId)}
                             xanchor: 'left', yanchor: 'bottom', xshift: 5, yshift: 5,
                             font: { size: 11, color: fontColor, weight: 'bold' },
                             captureevents: true,
-                            name: mId // Ties the annotation back to the marker for dragging and deleting
+                            name: mId, // Ties the annotation back to the marker for dragging and deleting
+                            [autoPos ? '_xPrim' : '_fixedX']: autoPos ? Math.log10(primaryAmpsEquivalent) : ax_x - Math.log10(current) + Math.log10(primaryAmpsEquivalent)
                         });
                     }
                 }
@@ -2789,6 +3003,7 @@ ${gradingSectionHtml(tId)}
                 annotations.push({
                     x: mState.x !== undefined ? mState.x : Math.log10(current),
                     y: mState.y !== undefined ? mState.y : Math.log10(tHi),
+                    [mState.y === undefined ? '_xPrim' : '_fixedX']: mState.y === undefined ? Math.log10(primaryAmpsEquivalent) : (mState.x !== undefined ? mState.x : Math.log10(current)) - Math.log10(current) + Math.log10(primaryAmpsEquivalent),
                     xref: targetAxisStr, yref: 'y',
                     text: Math.abs(tHi - tLo) / tHi < 0.01 ? `${fmtT(tHi)}s` : `${fmtT(tLo)}-${fmtT(tHi)}s`,
                     showarrow: false, xanchor: 'left', yanchor: 'bottom', xshift: 5, yshift: 5,
@@ -2804,6 +3019,20 @@ ${gradingSectionHtml(tId)}
         let savedRange = tab.view;
         let xRange = savedRange && savedRange.xaxis ? savedRange.xaxis : [visibleXMinLog, visibleXMaxLog];
         let yRange = savedRange && savedRange.yaxis ? savedRange.yaxis : [Math.log10(manYMin), Math.log10(manYMax)];
+        declutterLabels(annotations, xRange, yRange, compact);
+
+        // PDF: the legend goes outside the plot on the right, with the font sized so every entry fits
+        // the fixed image height (on screen it stays inside the plot, where it can scroll).
+        const legendCount = traces.filter(t => t.showlegend !== false && t.name && !String(t.name).startsWith('M:')).length;
+        let legendLayout, legendMarginR = 50;
+        if (isPdfMode) {
+            const fontSize = Math.max(6, Math.min(12, Math.floor((PDF_PLOT_HEIGHT - 120) / Math.max(1, legendCount) / 1.45)));
+            const longest = traces.filter(t => t.showlegend !== false && t.name).reduce((m, t) => Math.max(m, String(t.name).length), 0);
+            legendMarginR = Math.min(330, Math.max(150, Math.round(longest * fontSize * 0.6) + 60));
+            legendLayout = { font: { color: fontColor, size: fontSize }, x: 1.02, y: 1, xanchor: 'left', yanchor: 'top', bgcolor: '#fff', tracegroupgap: 0, itemwidth: 30 };
+        } else {
+            legendLayout = { font: { color: fontColor, size: compact ? 10 : 12 }, x: 0.99, y: 0.99, xanchor: 'right', yanchor: 'top', bgcolor: isDark ? 'rgba(30,30,30,0.8)' : 'rgba(255,255,255,0.8)' };
+        }
 
         const layout = {
             // On phones the title sits just above the plot, below the Plotly toolbar, so they do not overlap
@@ -2818,8 +3047,8 @@ ${gradingSectionHtml(tId)}
                 maxallowed: maxYLogAllowed, // Max zoom out / pan boundary
                 tickformat: '.2f', tickmode: 'linear', dtick: 1, domain: [yDomainStart, 1], gridcolor: gridColor, zerolinecolor: gridColor, color: fontColor, minor: { showgrid: true, gridcolor: minorGridColor }
             },
-            plot_bgcolor: bgColor, paper_bgcolor: bgColor, legend: { font: { color: fontColor, size: compact ? 10 : 12 }, x: 0.99, y: 0.99, xanchor: 'right', yanchor: 'top', bgcolor: isPdfMode ? '#fff' : (isDark ? 'rgba(30,30,30,0.8)' : 'rgba(255,255,255,0.8)') },
-            margin: compact ? { l: 78, r: 40, t: 64, b: 40 } : { l: 120, r: 50, t: 50, b: 50 }, hovermode: 'closest', annotations: annotations
+            plot_bgcolor: bgColor, paper_bgcolor: bgColor, legend: legendLayout,
+            margin: compact ? { l: 78, r: 40, t: 64, b: 40 } : { l: 120, r: isPdfMode ? legendMarginR : 50, t: 50, b: 50 }, hovermode: 'closest', annotations: annotations
         };
 
         axesConfig.forEach((axis, i) => {
@@ -3066,8 +3295,16 @@ ${gradingSectionHtml(tId)}
         renderText("AURECON JOB NO: " + (g.job || ''), 25, startY + 56); renderText("CHECKED: " + (g.check || ''), 165, startY + 56);
         if(logoDataUrl) doc.addImage(logoDataUrl, 'PNG', 340, startY + 14, 160, 36);
         doc.line(762, startY, 762, startY + footerH); doc.line(762, startY + 15, 822, startY + 15); doc.line(762, startY + 30, 822, startY + 30); doc.line(762, startY + 45, 822, startY + 45);
-        const t1 = g.title || 'DIAGRAM OC-1'; doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.text(t1, 540 + (222 - doc.getTextWidth(t1))/2, startY + 25);
-        doc.text(subtitle, 540 + (222 - doc.getTextWidth(subtitle))/2, startY + 45);
+        // Title and subtitle are shrunk (and if need be shortened) to fit the 222 pt box
+        const fitCentered = (txt, y, size) => {
+            if (!txt) return;
+            const maxW = 212; let t = String(txt); doc.setFont("helvetica", "bold"); doc.setFontSize(size);
+            while (doc.getTextWidth(t) > maxW && size > 6.5) { size -= 0.5; doc.setFontSize(size); }
+            if (doc.getTextWidth(t) > maxW) { while (t.length > 1 && doc.getTextWidth(t + '…') > maxW) t = t.slice(0, -1); t += '…'; }
+            doc.text(t, 540 + (222 - doc.getTextWidth(t)) / 2, y);
+        };
+        fitCentered(g.title || '', startY + 25, 11);
+        fitCentered(subtitle, startY + 45, 11);
         renderText("SHT NO.", 765, startY + 11, false, 8); renderText(sheetVal, 765, startY + 26, false, 9); renderText("REV NO.", 765, startY + 41, false, 8); renderText(g.rev || '-', 765, startY + 56, false, 9);
     }
 
@@ -3122,7 +3359,7 @@ ${gradingSectionHtml(tId)}
                     if (pdfImageHeight > 480) pdfImageHeight = 480;
                     doc.addImage(plotUrl, 'PNG', 20, 20, 802, pdfImageHeight);
 
-                    const specificSubtitle = project.general.subtitle ? `${project.general.subtitle} - ${tab.name}` : `GRID-SUPPLIED THREE PHASE FAULT - ${tab.name}`;
+                    const specificSubtitle = project.general.subtitle ? `${project.general.subtitle} - ${tab.name}` : tab.name;
                     drawAureconPdfFooter(doc, logoDataUrl, specificSubtitle, `${baseSheet}/${pageNum}`);
                     pageNum++;
                 } catch(e) { isPdfMode = false; generatePlot(); console.error("Error rendering PDF chart for tab.", e); }
@@ -3142,7 +3379,7 @@ ${gradingSectionHtml(tId)}
             }
 
             if(previousActiveId) switchTab(previousActiveId, true);
-            saveFile(doc.output('blob'), `TCC_Report_${project.general.project || 'Export'}.pdf`);
+            saveFile(doc.output('blob'), `TCC_Report_${fileBaseName()}.pdf`);
         });
     }
 
