@@ -2,9 +2,11 @@
 
 A browser-based time-current curve (TCC) plotter for protection coordination of **relays, fuses and LV circuit breakers**, with a grading margin check and transformer / cable damage curves.
 
-It is a single HTML file with no build step and no server. Open `index.html` in a modern browser (Chrome, Edge or Firefox) and start working.
+It is a static web app with no build step and no server code. It can be **installed** on Windows, macOS, Linux, Android, iPhone and iPad, and works **offline**.
 
-![Version](https://img.shields.io/badge/version-v68-8cc63f)
+![Version](https://img.shields.io/badge/version-1.10-8cc63f)
+
+**Open the app:** https://saungram.github.io/tccplotter/ (GitHub Pages, served from `main`).
 
 ## Features
 
@@ -19,17 +21,55 @@ It is a single HTML file with no build step and no server. Open `index.html` in 
 - **Autosave** in the browser, **undo/redo** for every change, JSON export/import.
 - **PDF report** (A4 landscape) with title block: settings tables, plots and grading tables for every tab.
 - **In-app help**: press `F1` or the `?` button.
+- **Installable and offline** (Progressive Web App): install from the browser and use it with no network connection.
+- **Phone and tablet layout** for iOS and Android: touch-sized controls, no zoom-on-focus, sideways-scrolling tables, a plot sized to the screen, and Export / PDF through the share sheet.
 
 ## Getting started
 
-1. Open `index.html`.
+1. Open the app link above (or `index.html` from a copy of this repository).
 2. Fill in General Information (feeds the title block).
 3. Set **Primary Plot kV** under Plot Configuration, plus Secondary/Tertiary kV if you need more current axes.
 4. Add relays in the Relay Settings table and fuses or breakers under Fuses & LV Breakers. Enter currents in amps at each device's own system voltage.
 5. Add fault lines, then pick an **Upstream Device** for each device to see the grading table.
 6. Export the project (`.json`) to keep a file copy, and print a PDF report.
 
-The app loads Plotly, jsPDF, jsPDF-AutoTable and Font Awesome from public CDNs, so it needs internet access when opened.
+## Install and use offline
+
+| Device | How to install |
+|---|---|
+| Windows / macOS / Linux (Chrome, Edge) | Download button in the app header, or the install icon in the address bar |
+| Android (Chrome, Edge, Samsung Internet) | Download button in the header, or browser menu → *Install app* / *Add to Home screen* |
+| iPhone / iPad (Safari) | Share → *Add to Home Screen* |
+| macOS Safari 17+ | File → *Add to Dock* |
+
+- After the first visit, everything the app needs is stored on the device by a service worker (`sw.js`), so it opens and works with no connection, including PDF reports.
+- Install and offline need the app to be served over **https** (or `localhost`). Opening `index.html` straight from disk still works, but without install or offline caching. To try it locally: `python -m http.server` in the repository folder, then open http://localhost:8000.
+- When a new version is published, the app shows *A new version is ready* with a **Reload** button. The project is autosaved first.
+- The installed app has its own autosave, separate from the browser tab. Use Export / Import to move a project between them.
+
+## Third-party libraries (pinned)
+
+All libraries are bundled in `vendor/` at fixed versions. Nothing is loaded from a CDN.
+
+| Library | Version | Licence |
+|---|---|---|
+| Plotly.js (`plotly.js-dist-min`) | 2.27.0 | MIT |
+| jsPDF | 2.5.1 | MIT |
+| jsPDF-AutoTable | 3.5.31 | MIT |
+| Font Awesome Free (solid + regular) | 6.4.0 | Icons CC BY 4.0, fonts SIL OFL 1.1, code MIT |
+
+`vendor/vendor-lock.json` records the npm integrity hash of each package and a SHA-384 hash of each bundled file. With Node 18+:
+
+```sh
+node scripts/vendor.mjs            # check vendor/ against the lock file
+node scripts/vendor.mjs --update   # re-download the pinned versions and rewrite the lock file
+```
+
+To change a version: edit `scripts/vendor.mjs`, run `--update`, then update the paths in `index.html` and the `VENDOR` list in `sw.js`.
+
+## Releasing a new version
+
+Bump `APP_VERSION` in **both** `index.html` and `sw.js`. The new service-worker cache name is what makes installed copies pick up the update.
 
 ## Saving and file formats
 

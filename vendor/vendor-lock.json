@@ -1,0 +1,37 @@
+{
+  "generated": "2026-12-18",
+  "packages": {
+    "plotly.js-dist-min@2.27.0": {
+      "integrity": "sha512-mbO7Mh1GlNEMSwqtdG1SjxVt/aAO47WBpzbkY5/YQyEa1n3MOX92AfhhIBq6xZ/dfJ82RHq92dQDm7WBahQ7DQ==",
+      "files": {
+        "plotly-2.27.0/plotly.min.js": "sha384-Hl48Kq2HifOWdXEjMsKo6qxqvRLTYqIGbvlENBmkHAxZKIGCXv43H6W1jA671RzC",
+        "plotly-2.27.0/LICENSE": "sha384-CFpPUMR/X4E4FVJaagSpYjqaDvFWy2XRVr9ejZBinJQhCBQ4/ufj3jZkfMmD+OyI"
+      }
+    },
+    "jspdf@2.5.1": {
+      "integrity": "sha512-hXObxz7ZqoyhxET78+XR34Xu2qFGrJJ2I2bE5w4SM8eFaFEkW2xcGRVUss360fYelwRSid/jT078kbNvmoW0QA==",
+      "files": {
+        "jspdf-2.5.1/jspdf.umd.min.js": "sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk",
+        "jspdf-2.5.1/LICENSE": "sha384-Wr0k2krQD9q2e112XWacegwmFixel1TeUkCqWIpBGjoi4G+63CmGxizqvXDY5fqo"
+      }
+    },
+    "jspdf-autotable@3.5.31": {
+      "integrity": "sha512-Lc1KuLGDQWW/5t57Z/+c2E94XQV3jV2QVU3xMRiwvcm/nMx79aCkpPCsxLzJZVFneZvz4XoA8+egQR1QajYiWw==",
+      "files": {
+        "jspdf-autotable-3.5.31/jspdf.plugin.autotable.min.js": "sha384-vuyrTV5nkscLp1knFvt+FIHfKKzmROBq5reruhMRslauj54mW+l2B8b6szMN6lCL",
+        "jspdf-autotable-3.5.31/LICENSE.txt": "sha384-ejolgrh6zKYc1S0uucQ9ZTvvgaOlQo4h7C5DOoyQWctyN1nXujXEBT8/YHTRo0jg"
+      }
+    },
+    "@fortawesome/fontawesome-free@6.4.0": {
+      "integrity": "sha512-0NyytTlPJwB/BF5LtRV8rrABDbe3TdTXqNB3PdZ+UUUZAEIrdOJdmABqKjt4AXwIoJNaRVVZEXxpNrqvE1GAYQ==",
+      "files": {
+        "fontawesome-free-6.4.0/css/fontawesome.min.css": "sha384-bGIKHDMAvn+yR8S/yTRi+6S++WqBdA+TaJ1nOZf079H6r492oh7V6uAqq739oSZC",
+        "fontawesome-free-6.4.0/css/solid.min.css": "sha384-o96F2rFLAgwGpsvjLInkYtEFanaHuHeDtH47SxRhOsBCB2GOvUZke4yVjULPMFnv",
+        "fontawesome-free-6.4.0/css/regular.min.css": "sha384-PwY/RecMsWJ0YLCPnyfLG+ditDiQgCzulWE8Smf0xlxWwmIct3nAJIYTB4KiBmol",
+        "fontawesome-free-6.4.0/webfonts/fa-solid-900.woff2": "sha384-JtHMcbwFK+S5WYliXJYzBoASDLTpVrtok44OrbDd8U2VhZIuoYbT6fgtNq8ph8qq",
+        "fontawesome-free-6.4.0/webfonts/fa-regular-400.woff2": "sha384-jM2idOSdAjXKwtsNJIPFDTMFKnHFcgq5yN0XtLOH7VW1Fa5Wlaql/I1Nb3vWqnjT",
+        "fontawesome-free-6.4.0/LICENSE.txt": "sha384-Or7VAD6R0Ftu5RYAk5uAO3Tedf4Hg3mAt4kdNACpj3p3k14j3+ja8GRzmJ4C9Hp0"
+      }
+    }
+  }
+}

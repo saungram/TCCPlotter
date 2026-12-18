@@ -1,6 +1,31 @@
 # Changelog
 
-All notable changes to the TCC Plotter. The app is a single file, `index.html`.
+All notable changes to the TCC Plotter. The app is `index.html`, with its libraries in `vendor/`.
+
+Version numbering changes from build numbers (v67, v68) to `major.minor`; 1.10 follows v68.
+
+## 1.10 (2026-12-18)
+
+### Added
+- **Installable app (PWA).** Web app manifest, app icons (including maskable and Apple touch icons) and a service worker (`sw.js`). The app can be installed on Windows, macOS, Linux, Android, iPhone and iPad. A download button in the header installs it where the browser allows; on iPhone / iPad it opens the install steps.
+- **Offline use.** Every file the app needs is cached on first visit. The page is fetched network-first (falls back to the cached copy after 4 s or when offline); libraries are cache-first. An *Offline* badge shows when there is no connection.
+- **Update prompt.** When a new version is deployed, a message offers *Reload*; the project is autosaved before switching. Installed apps check for updates when brought back to the front.
+- **Phone and tablet layout** (iOS and Android):
+  - Compact sticky header with one row of touch-sized icons; save status shows as an icon.
+  - 16 px form fields so iOS does not zoom on focus; 44 px buttons; safe-area padding for notched phones.
+  - Relay table keeps the parameter column fixed while relay columns scroll sideways; fault and damage tables scroll sideways.
+  - Plot height fits the screen; on narrow screens the plot uses tighter margins and smaller labels, and the title sits below the Plotly toolbar. Re-laid out on rotation.
+  - Title block stacks on narrow screens; help opens full screen.
+  - Export and PDF open the system share sheet on phones and tablets (save to Files, Drive, email); desktops download as before.
+- App version shown next to the title and in the help.
+- Help: new *Install, offline & mobile* section.
+- `scripts/vendor.mjs` to verify or rebuild the bundled libraries.
+
+### Changed
+- **External resources pinned and bundled.** Plotly.js 2.27.0, jsPDF 2.5.1, jsPDF-AutoTable 3.5.31 and Font Awesome Free 6.4.0 (solid and regular only) are now served from `vendor/` instead of CDNs, with hashes in `vendor/vendor-lock.json`. Same versions as v68, so plots and reports are unchanged.
+- The PDF plot image is always rendered at the desktop size, so a report made on a phone looks the same as one made on a computer.
+- Export uses a file download (Blob) instead of a `data:` URL.
+- Import file picker accepts `application/json` as well as `.json` (helps iOS Files).
 
 ## v68 (2026-12-17)
 
