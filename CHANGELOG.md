@@ -4,6 +4,11 @@ All notable changes to the TCC Plotter. The app is `index.html`, with its librar
 
 Version numbering changes from build numbers (v67, v68) to `major.minor`; 1.10 follows v68.
 
+## Unreleased
+
+### Added
+- Worked example study: `examples/TCC_example_33-11kV_substation.json` (33/11 kV substation, 11 kV feeder, 1.6 MVA package substation, LV board and fuse; three tabs, 26 grading checks, all passing) and its report `examples/Example_33-11kV_Protection_Study_RevA.pdf`. No change to the app.
+
 ## 1.11 (2026-12-18)
 
 Fixes from a full test of 1.10.1.
