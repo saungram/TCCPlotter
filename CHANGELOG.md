@@ -4,6 +4,11 @@ All notable changes to the TCC Plotter. The app is `index.html`, with its librar
 
 Version numbering changes from build numbers (v67, v68) to `major.minor`; 1.10 follows v68.
 
+## 1.10.1 (2026-12-18)
+
+### Fixed
+- **Install clash with other apps on `saungram.github.io`.** The manifest `id` was `./`, which browsers resolve against the site origin, so the app's identity was `https://saungram.github.io/` and installing it replaced any other installed app on the same site (and the other way round). The id is now `/TCCPlotter/`. If an earlier install replaced another app, uninstall it, then install each app again.
+
 ## 1.10 (2026-12-18)
 
 ### Added
