@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="vendor/fontawesome-free-6.4.0/css/fontawesome.min.css">
     <link rel="stylesheet" href="vendor/fontawesome-free-6.4.0/css/solid.min.css">
     <link rel="stylesheet" href="vendor/fontawesome-free-6.4.0/css/regular.min.css">
+    <link rel="stylesheet" href="sld.css">
     
     <style>
         :root {
@@ -326,7 +327,7 @@
                         <li>Fill in the <b>General Information</b> block. It feeds the title block on screen and in the PDF.</li>
                         <li>In the plot tab, set the <b>Primary Plot kV</b> under Plot Configuration. All curves are drawn in primary amps at this voltage. Add a Secondary or Tertiary kV to get extra current axes underneath.</li>
                         <li>Add devices: <b>relays</b> in the Relay Settings table, <b>fuses, MCCBs and ACBs</b> under Fuses &amp; LV Breakers.</li>
-                        <li>Add <b>fault lines</b> to read off operating times at a fault level.</li>
+                        <li>Add <b>fault lines</b> to read off operating times at a fault level, or draw the network in the <a href="#help-sld">SLD</a> section and let the short-circuit study fill them in.</li>
                         <li>Link each device to its <b>upstream device</b> to get the grading margin table, and add transformer or cable <b>damage curves</b> if needed.</li>
                         <li>Press <i class="fa-solid fa-print"></i> to make a PDF report of every tab.</li>
                     </ol>
@@ -445,6 +446,37 @@
                     <p><i class="fa-solid fa-print"></i> builds an A4 landscape report with the title block on every page. On the plot page the legend sits to the right of the plot, with the text sized so every curve is listed. Long drawing titles are shrunk, then shortened, to fit the title block. Blank title-block fields print blank. For each tab it includes, in order: the relay settings table (if ticked), the fuse &amp; breaker settings table, the TCC plot, and the grading and damage tables (if "Include in PDF" is ticked in the grading section). Sheet numbers run as <code>Sheet/page</code>.</p>
                 </section>
 
+                <section id="help-sld"><h3>SLD &amp; short circuit</h3>
+                    <p>The <b>Network</b> section above the tabs is a drawing board for the single line diagram (SLD) of a substation or power station, with a short-circuit study that runs as you draw. <b>PSLD</b> view adds relays, CTs, trip circuits and settings; <b>SLD</b> view shows the power circuit only.</p>
+                    <h4>Drawing</h4>
+                    <ul>
+                        <li>Pick a symbol in the toolbar, then click the drawing to place it. Everything snaps to a 20 px grid.</li>
+                        <li>Things are connected when their ends touch: a terminal on a busbar, two terminals on the same point, or a wire end on either. Stack symbols vertically (busbar, breaker, transformer, breaker, busbar) and they join by themselves. Otherwise use <b>Wire</b> (W), or drag from a terminal end in Select mode. A <span style="color:#e6194b">red dot</span> is a terminal that is not connected.</li>
+                        <li>Drag to move (wires follow), drag empty space to pan, Shift-drag to select several, Ctrl + scroll or pinch to zoom. R rotates, Del deletes, Ctrl+D duplicates, Esc stops placing. Drag the square ends of a selected busbar to change its length.</li>
+                        <li>Place a <b>Relay</b> next to a circuit breaker: it attaches its CT to the nearest one (change it under "CT / trips breaker").</li>
+                        <li>Every change is in Undo / Redo and autosave, and is saved in the exported project file.</li>
+                    </ul>
+                    <h4>Relays, LV breakers and fuses on the TCC tabs</h4>
+                    <ul>
+                        <li>A relay, LV breaker or fuse on the SLD can be linked to one or more TCC tabs (<b>Add to tab</b> in its panel), either as a new relay / device or to one already on the tab. With "Add new protection to the open tab" ticked, new ones are linked to the open tab as you place them.</li>
+                        <li>A relay can have a <b>Phase</b> and an <b>Earth fault</b> link (for example 50/51 on one tab and 50N/51N on another).</li>
+                        <li>Edit the settings anywhere: in the SLD panel, in the relay table or on the device card. Copies of the same element and function on other tabs follow (colour, upstream link, Dyn and margin stay per tab). The <i class="fa-solid fa-diagram-project"></i> icon on a relay column or device card jumps to it on the SLD.</li>
+                        <li><b>Update TCC tabs from SLD</b> fills each linked tab with: system kV and substation; <b>upstream</b> device and <b>Dyn</b> flag from the network (next linked device towards the source, crossing a delta-star transformer = Dyn); <b>fault lines</b> (3-phase maximum at the device, phase-phase minimum at the far end of the circuit it feeds, and earth-fault lines for earth-fault relays, fuses and breakers with G); and <b>damage curves</b> for transformers and cables protected by a linked device. Fault lines and damage curves it made are replaced on the next update; your own are kept. A link to a device that is not on the SLD is kept.</li>
+                    </ul>
+                    <h4>Short-circuit study</h4>
+                    <ul>
+                        <li>Method: IEC 60909-0 equivalent voltage source c·Un/√3 at the fault, with positive, negative (= positive) and zero-sequence networks. Pre-fault load current is ignored. Results per busbar: Ik" 3-phase maximum and minimum, peak ip (κ by method B, × 1.15, limited to 1.8 LV / 2.0 above 1 kV), X/R, Sk", 2-phase minimum (√3/2 × 3-phase minimum) and earth fault Ik1 maximum and minimum.</li>
+                        <li>Click a busbar (or its row) to see the current through every breaker and fuse for a fault there, with the phase shift of delta-star transformers taken into account (for example a 2-phase LV fault gives 2/√3 × on one HV phase).</li>
+                        <li><b>Grid</b>: Z = c·Un²/Sk" with the X/R given. Sk" minimum is used for minimum faults (blank = maximum). Z0 = Z0/Z1 × Z1.</li>
+                        <li><b>Generator</b>: X"d on its rating; X0 = 0.4 × X"d if blank (estimate). <b>Motor</b>: Z = 1/(ILR/In) on its rating, R/X 0.42 LV, 0.15 / 0.10 MV, maximum faults only.</li>
+                        <li><b>Transformer</b>: Z on its rating, referred with the LV rated kV. Zero sequence by vector group: YNyn passes through, YNd / Dyn give a path to earth on the star side only, Y without N or isolated neutral gives none. A neutral resistor adds 3·Rn. KT (IEC 60909 §6.3.3) is optional.</li>
+                        <li><b>Cable</b>: R1, X1 per km × length ÷ parallel runs. If R0 / X0 are blank, 3 × R1 / X1 is used, which is a rough estimate: enter cable data for earth faults that matter.</li>
+                        <li>Voltage factors default to c max 1.10 / c min 1.00 above 1 kV and 1.05 / 0.95 for LV (+6 % systems). Use 1.10 / 0.90 for +10 % LV systems.</li>
+                        <li>Busbar kV sets the nominal voltage of everything joined to it; transformers set each side. A warning shows if ratings clash or a busbar has no source.</li>
+                    </ul>
+                    <p><b>Include in PDF</b> puts the drawing (as shown, SLD or PSLD) and the fault-level table at the front of the report. <b>SVG</b> and <b>PNG</b> download the drawing.</p>
+                </section>
+
                 <section id="help-keys"><h3>Keyboard shortcuts</h3>
                     <table>
                         <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo (any change to the project, not pan/zoom)</td></tr>
@@ -523,6 +555,8 @@
         </div>
     </div>
 
+    <div id="networkSection"></div>
+
     <div style="background:transparent; box-shadow:none; padding:0; margin-bottom: 20px;">
         <div class="tab-bar" id="tabBar">
             <button class="tab-btn" id="addNewTabBtn" onclick="addNewTab()" title="Add New Tab"><i class="fa-solid fa-plus"></i></button>
@@ -579,8 +613,8 @@
     /* ========================================================
        CONSTANTS
     ======================================================== */
-    const APP_VERSION = '1.11';       // keep in step with APP_VERSION in sw.js
-    const SCHEMA_VERSION = 3;          // 2 = v68 data-autosave preview, 3 = v68 (devices + grading)
+    const APP_VERSION = '1.12';       // keep in step with APP_VERSION in sw.js
+    const SCHEMA_VERSION = 4;          // 2 = v68 data-autosave preview, 3 = v68 (devices + grading), 4 = 1.12 (network / SLD)
     const MIN_READ_SCHEMA = 2;
     const AUTOSAVE_KEY = 'tccPlotter.autosave';
     const THEME_KEY = 'tccPlotter.theme';
@@ -665,7 +699,7 @@
 
     function createEmptyProject() {
         const general = {}; GENERAL_FIELDS.forEach(f => general[f] = '');
-        return { schema: SCHEMA_VERSION, general, settings: { masterConfig: false, masterIncludeRelays: false }, tabs: [], activeTabId: null };
+        return { schema: SCHEMA_VERSION, general, settings: { masterConfig: false, masterIncludeRelays: false }, tabs: [], activeTabId: null, network: emptyNetwork() };
     }
 
     function makeTab(name, config) {
@@ -699,7 +733,8 @@
             type: data && FAULT_TYPES[data.type] ? data.type : '3PH',
             loc: data && data.loc ? str(data.loc) : '',
             color: data && data.color ? str(data.color) : faultColors[(n - 1) % faultColors.length],
-            style: data && ['dash', 'solid', 'dot'].includes(data.style) ? data.style : 'dash'
+            style: data && ['dash', 'solid', 'dot'].includes(data.style) ? data.style : 'dash',
+            src: data && data.src === 'sld' ? 'sld' : ''   // 'sld' = made by "Update TCC tabs from SLD" (replaced on the next update)
         };
     }
 
@@ -792,6 +827,7 @@
         });
         if (out.tabs.length === 0) out.tabs.push(createDefaultTab(out));
         out.activeTabId = getTabIn(out, p.activeTabId) ? p.activeTabId : out.tabs[0].id;
+        out.network = sanitizeNetwork(p.network, out);
         return out;
     }
     function getTabIn(p, id) { return p.tabs.find(t => t.id === id); }
@@ -862,7 +898,7 @@
     const undoHistory = { stack: [], index: -1 };
 
     function snapshot() {
-        return JSON.stringify({ general: project.general, settings: project.settings, tabs: project.tabs.map(t => { const c = Object.assign({}, t); delete c.view; return c; }) });
+        return JSON.stringify({ general: project.general, settings: project.settings, network: project.network, tabs: project.tabs.map(t => { const c = Object.assign({}, t); delete c.view; return c; }) });
     }
 
     function resetHistory() {
@@ -873,6 +909,7 @@
 
     // Call after every user edit. Records an undo step (if anything changed) and schedules an autosave.
     function commit(focusTabId) {
+        sldBeforeCommit();   // keep copies of SLD-linked relays / devices in step (sld.js)
         project.tabs.forEach(pruneMarkers);
         const snap = snapshot();
         if (undoHistory.index >= 0 && undoHistory.stack[undoHistory.index].snap === snap) { scheduleAutosave(); return; }
@@ -882,6 +919,7 @@
         undoHistory.index = undoHistory.stack.length - 1;
         updateUndoRedoButtons();
         scheduleAutosave();
+        sldAfterCommit();
     }
 
     function undo() {
@@ -902,7 +940,7 @@
     function restoreSnapshot(snap, focus) {
         const views = {}; const before = new Set(project.tabs.map(t => { views[t.id] = t.view; return t.id; }));
         const s = JSON.parse(snap);
-        project.general = s.general; project.settings = s.settings;
+        project.general = s.general; project.settings = s.settings; project.network = s.network || emptyNetwork();
         project.tabs = s.tabs.map(t => Object.assign(t, { view: views[t.id] || null }));
         // Prefer a tab that this step brought back, then the tab where the change was made
         const revived = project.tabs.find(t => !before.has(t.id));
@@ -1081,6 +1119,7 @@
     ========================= */
     function renderAll(targetTabId) {
         renderGeneral();
+        renderNetwork();
         document.getElementById('tabBar').querySelectorAll('.tab-btn:not(#addNewTabBtn)').forEach(b => b.remove());
         document.getElementById('tabPanesContainer').innerHTML = '';
         project.tabs.forEach(tab => mountTab(tab));
@@ -1496,6 +1535,13 @@ ${gradingSectionHtml(tId)}
         del.style.cssText = 'cursor:pointer; color:#ff4d4d; float:right;';
         del.onclick = () => removeRelay(tab.id, relay.id);
         th.appendChild(del);
+        if (elementForObj(relay.id)) {
+            const sld = document.createElement('i');
+            sld.className = 'fa-solid fa-diagram-project'; sld.title = 'Linked to the SLD: show it there';
+            sld.style.cssText = 'cursor:pointer; color:var(--accent-green); float:right; margin-right:8px;';
+            sld.onclick = () => showObjOnSld(relay.id);
+            th.appendChild(sld);
+        }
     }
 
     // Single Relay Copy/Paste (colour is kept)
@@ -1819,6 +1865,7 @@ ${gradingSectionHtml(tId)}
                     <span style="flex:1"></span>
                     <label class="dev-check" title="Show on plot"><input type="checkbox" data-dev="${d.id}" data-key="visible" ${d.visible !== false ? 'checked' : ''}> Plot</label>
                     <div class="action-btns">
+                        ${elementForObj(d.id) ? `<button data-dev="${d.id}" data-act="sld" title="Linked to the SLD: show it there" style="color:var(--accent-green)"><i class="fa-solid fa-diagram-project"></i></button>` : ''}
                         <button data-dev="${d.id}" data-act="dup" title="Duplicate"><i class="fa-solid fa-clone"></i></button>
                         <button data-dev="${d.id}" data-act="del" title="Delete" style="color:#ff4d4d"><i class="fa-solid fa-trash"></i></button>
                     </div>
@@ -1872,6 +1919,7 @@ ${gradingSectionHtml(tId)}
             if (el.dataset.act === 'dup') duplicateDevice(tab.id, el.dataset.dev);
             else if (el.dataset.act === 'del') removeDevice(tab.id, el.dataset.dev);
             else if (el.dataset.act === 'example') loadExampleFuse(tab.id, el.dataset.dev);
+            else if (el.dataset.act === 'sld') showObjOnSld(el.dataset.dev);
         });
     }
 
@@ -2077,8 +2125,8 @@ ${gradingSectionHtml(tId)}
 
     function defaultDamage(kind) {
         return kind === 'Transformer'
-            ? { id: uid('dmg'), kind: 'Transformer', name: 'TX1', prot: '', color: '#8b4513', show: true, mva: '10', z: '8', category: 'Auto', frequent: 'Yes', shift: '1' }
-            : { id: uid('dmg'), kind: 'Cable', name: 'Cable 1', prot: '', color: '#7f7f7f', show: true, kv: '11', csa: '240', n: '1', k: '143' };
+            ? { id: uid('dmg'), kind: 'Transformer', name: 'TX1', prot: '', color: '#8b4513', show: true, mva: '10', z: '8', category: 'Auto', frequent: 'Yes', shift: '1', src: '' }
+            : { id: uid('dmg'), kind: 'Cable', name: 'Cable 1', prot: '', color: '#7f7f7f', show: true, kv: '11', csa: '240', n: '1', k: '143', src: '' };
     }
 
     function sanitizeGrading(g) {
@@ -3319,6 +3367,9 @@ ${gradingSectionHtml(tId)}
             let pageNum = 1;
             let isFirstPage = true;
 
+            // SLD / PSLD drawing and short-circuit table first (sld.js)
+            ({ pageNum, isFirstPage } = await addNetworkPdfPages(doc, logoDataUrl, baseSheet, pageNum, isFirstPage));
+
             for (let tab of project.tabs) {
                 switchTab(tab.id, true);
 
@@ -3507,5 +3558,6 @@ ${gradingSectionHtml(tId)}
         registerServiceWorker();
     });
 </script>
+<script src="sld.js"></script>
 </body>
 </html>
