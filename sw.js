@@ -8,12 +8,14 @@
  *   are served cache-first.
  * Bump APP_VERSION on every release (it must match APP_VERSION in index.html).
  */
-const APP_VERSION = '1.11';
+const APP_VERSION = '1.12';
 const CACHE = `tcc-plotter-${APP_VERSION}`;
 
 const APP_SHELL = [
     './',
     './index.html',
+    './sld.js',
+    './sld.css',
     './manifest.webmanifest',
     './icons/icon.svg',
     './icons/icon-192.png',

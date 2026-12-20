@@ -4,12 +4,15 @@ A browser-based time-current curve (TCC) plotter for protection coordination of 
 
 It is a static web app with no build step and no server code. It can be **installed** on Windows, macOS, Linux, Android, iPhone and iPad, and works **offline**.
 
-![Version](https://img.shields.io/badge/version-1.11-8cc63f)
+![Version](https://img.shields.io/badge/version-1.12-8cc63f)
 
 **Open the app:** https://saungram.github.io/TCCPlotter/ (GitHub Pages, served from `main`).
 
 ## Features
 
+- **SLD / PSLD drawing**: draw the single line diagram of a substation or power station (grid, generators, busbars, transformers, cables, circuit breakers, relays, LV breakers, fuses, switches, motors, loads). PSLD view shows relays, CTs, ANSI functions and settings. Export as SVG / PNG or in the PDF report.
+- **Short-circuit study** (IEC 60909-0 method) that updates as you draw: Ik" 3-phase max / min, ip, X/R, Sk", 2-phase min and earth-fault Ik1 at every busbar, plus the current through each breaker and fuse (delta-star phase shift included).
+- **SLD linked to the TCC tabs**: relays, LV breakers and fuses on the drawing are the same objects as on the tabs, so they can be edited from either place. One button fills the tabs' voltages, upstream links, Dyn flags, fault lines and damage curves from the drawing and the study.
 - **Relays**: IEC 60255 (SI, VI, EI, LTI), IEEE C37.112 (MI, VI, EI) and definite time, two DMT high-set stages, saturation, minimum trip time and maximum current. Inverse curves can start at 1.0 to 1.3 × pickup.
 - **Fuses**: minimum melt and total clearing curves from pasted points, drawn as a band.
 - **MCCB / ACB trip units**: L, S (I²t option), I and G elements with pickup and time tolerances, drawn as bands.
@@ -31,7 +34,7 @@ It is a static web app with no build step and no server code. It can be **instal
 2. Fill in General Information (feeds the title block).
 3. Set **Primary Plot kV** under Plot Configuration, plus Secondary/Tertiary kV if you need more current axes.
 4. Add relays in the Relay Settings table and fuses or breakers under Fuses & LV Breakers. Enter currents in amps at each device's own system voltage.
-5. Add fault lines, then pick an **Upstream Device** for each device to see the grading table.
+5. Add fault lines, then pick an **Upstream Device** for each device to see the grading table. Or draw the network in the **Network: SLD / PSLD** section, link its relays, breakers and fuses to the tabs and press **Update TCC tabs from SLD**.
 6. Export the project (`.json`) to keep a file copy, and print a PDF report.
 
 ## Install and use offline

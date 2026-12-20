@@ -1,9 +1,9 @@
 {
  "app": "tcc-plotter",
- "schema": 3,
+ "schema": 4,
  "exportedAt": "2026-12-18T12:00:00Z",
  "project": {
-  "schema": 3,
+  "schema": 4,
   "general": {
    "client": "Example Utility Co. (fictitious)",
    "project": "Example 33/11 kV Primary Substation",
@@ -232,7 +232,7 @@
       {
        "id": "dmg_C2",
        "kind": "Cable",
-       "name": "SDB-1 cable 240mm\u00b2 Cu",
+       "name": "SDB-1 cable 240mm² Cu",
        "prot": "dev_Q2",
        "color": "#7f7f7f",
        "show": true,
@@ -419,7 +419,7 @@
       {
        "id": "dmg_C1",
        "kind": "Cable",
-       "name": "F1 cable 185mm\u00b2 Cu",
+       "name": "F1 cable 185mm² Cu",
        "prot": "rly_F1",
        "color": "#7f7f7f",
        "show": true,
@@ -431,7 +431,7 @@
       {
        "id": "dmg_C0",
        "kind": "Cable",
-       "name": "T1 LV cables 2x630mm\u00b2 Cu",
+       "name": "T1 LV cables 2x630mm² Cu",
        "prot": "rly_INC",
        "color": "#a0a0a0",
        "show": true,
@@ -563,6 +563,401 @@
     "markers": {},
     "view": null
    }
-  ]
+  ],
+  "network": {
+   "els": [
+    {
+     "id": "nel_Utility_33_kV",
+     "type": "grid",
+     "x": 200,
+     "y": 40,
+     "rot": 0,
+     "p": {
+      "name": "Utility 33 kV",
+      "kv": "33",
+      "skMax": "750",
+      "skMin": "",
+      "xr": "10",
+      "z0z1": "",
+      "earthed": "Yes"
+     }
+    },
+    {
+     "id": "nel_Utility_CB",
+     "type": "cb",
+     "x": 200,
+     "y": 120,
+     "rot": 0,
+     "p": {
+      "name": "Utility CB",
+      "closed": true
+     }
+    },
+    {
+     "id": "nel_R_GRID",
+     "type": "relay",
+     "x": 300,
+     "y": 84,
+     "rot": 0,
+     "p": {
+      "name": "R-GRID",
+      "cb": "nel_Utility_CB",
+      "funcs": ""
+     },
+     "links": [
+      {
+       "tab": "tab_mv",
+       "id": "rly_GRID",
+       "fn": "Phase"
+      }
+     ]
+    },
+    {
+     "id": "nel_33_kV_bus",
+     "type": "bus",
+     "x": 120,
+     "y": 160,
+     "rot": 0,
+     "p": {
+      "name": "33 kV bus",
+      "kv": "33",
+      "sub": "33 kV Swbd"
+     },
+     "w": 420
+    },
+    {
+     "id": "nel_Q_T1_HV",
+     "type": "cb",
+     "x": 200,
+     "y": 200,
+     "rot": 0,
+     "p": {
+      "name": "Q-T1 HV",
+      "closed": true
+     }
+    },
+    {
+     "id": "nel_R_T1HV",
+     "type": "relay",
+     "x": 300,
+     "y": 176,
+     "rot": 0,
+     "p": {
+      "name": "R-T1HV",
+      "cb": "nel_Q_T1_HV",
+      "funcs": ""
+     },
+     "links": [
+      {
+       "tab": "tab_mv",
+       "id": "rly_T1HV",
+       "fn": "Phase"
+      }
+     ]
+    },
+    {
+     "id": "nel_T1",
+     "type": "tx",
+     "x": 200,
+     "y": 280,
+     "rot": 0,
+     "p": {
+      "name": "T1",
+      "mva": "20",
+      "hvKv": "33",
+      "lvKv": "11",
+      "z": "10",
+      "xr": "15",
+      "vg": "Dyn11",
+      "z0z1": "",
+      "hvEarth": "Solid",
+      "hvRn": "",
+      "lvEarth": "Resistance",
+      "lvRn": "6.35"
+     }
+    },
+    {
+     "id": "nel_Q_INC",
+     "type": "cb",
+     "x": 200,
+     "y": 360,
+     "rot": 0,
+     "p": {
+      "name": "Q-INC",
+      "closed": true
+     }
+    },
+    {
+     "id": "nel_R_INC",
+     "type": "relay",
+     "x": 300,
+     "y": 336,
+     "rot": 0,
+     "p": {
+      "name": "R-INC",
+      "cb": "nel_Q_INC",
+      "funcs": ""
+     },
+     "links": [
+      {
+       "tab": "tab_mv",
+       "id": "rly_INC",
+       "fn": "Phase"
+      },
+      {
+       "tab": "tab_ef",
+       "id": "rly_INCN",
+       "fn": "Earth"
+      }
+     ]
+    },
+    {
+     "id": "nel_11_kV_SB1",
+     "type": "bus",
+     "x": 120,
+     "y": 400,
+     "rot": 0,
+     "p": {
+      "name": "11 kV SB1",
+      "kv": "11",
+      "sub": "11 kV Swbd SB1"
+     },
+     "w": 480
+    },
+    {
+     "id": "nel_Q_F1",
+     "type": "cb",
+     "x": 440,
+     "y": 440,
+     "rot": 0,
+     "p": {
+      "name": "Q-F1",
+      "closed": true
+     }
+    },
+    {
+     "id": "nel_R_F1",
+     "type": "relay",
+     "x": 540,
+     "y": 416,
+     "rot": 0,
+     "p": {
+      "name": "R-F1",
+      "cb": "nel_Q_F1",
+      "funcs": ""
+     },
+     "links": [
+      {
+       "tab": "tab_lv",
+       "id": "rly_F1a",
+       "fn": "Phase"
+      },
+      {
+       "tab": "tab_mv",
+       "id": "rly_F1",
+       "fn": "Phase"
+      },
+      {
+       "tab": "tab_ef",
+       "id": "rly_F1N",
+       "fn": "Earth"
+      }
+     ]
+    },
+    {
+     "id": "nel_F1",
+     "type": "cable",
+     "x": 440,
+     "y": 520,
+     "rot": 0,
+     "p": {
+      "name": "F1",
+      "desc": "3c 185 mm² Cu XLPE",
+      "len": "2",
+      "runs": "1",
+      "r1": "0.128",
+      "x1": "0.105",
+      "r0": "0.32",
+      "x0": "0.315",
+      "csa": "185",
+      "k": "143"
+     }
+    },
+    {
+     "id": "nel_PS1_11_kV",
+     "type": "bus",
+     "x": 380,
+     "y": 560,
+     "rot": 0,
+     "p": {
+      "name": "PS1 11 kV",
+      "kv": "11",
+      "sub": "PS1 package substation"
+     },
+     "w": 160
+    },
+    {
+     "id": "nel_RMU",
+     "type": "sw",
+     "x": 440,
+     "y": 580,
+     "rot": 0,
+     "p": {
+      "name": "RMU",
+      "closed": true
+     }
+    },
+    {
+     "id": "nel_T2",
+     "type": "tx",
+     "x": 440,
+     "y": 640,
+     "rot": 0,
+     "p": {
+      "name": "T2",
+      "mva": "1.6",
+      "hvKv": "11",
+      "lvKv": "0.415",
+      "z": "6.25",
+      "xr": "7",
+      "vg": "Dyn11",
+      "z0z1": "",
+      "hvEarth": "Solid",
+      "hvRn": "",
+      "lvEarth": "Solid",
+      "lvRn": ""
+     }
+    },
+    {
+     "id": "nel_Q1",
+     "type": "lvcb",
+     "x": 440,
+     "y": 720,
+     "rot": 0,
+     "p": {
+      "name": "Q1",
+      "frame": "ACB",
+      "closed": true
+     },
+     "links": [
+      {
+       "tab": "tab_lv",
+       "id": "dev_Q1",
+       "fn": "Phase"
+      }
+     ]
+    },
+    {
+     "id": "nel_LV_MSB",
+     "type": "bus",
+     "x": 360,
+     "y": 760,
+     "rot": 0,
+     "p": {
+      "name": "LV MSB",
+      "kv": "0.415",
+      "sub": "PS1 LV MSB"
+     },
+     "w": 260
+    },
+    {
+     "id": "nel_Q2",
+     "type": "lvcb",
+     "x": 520,
+     "y": 800,
+     "rot": 0,
+     "p": {
+      "name": "Q2",
+      "frame": "MCCB",
+      "closed": true
+     },
+     "links": [
+      {
+       "tab": "tab_lv",
+       "id": "dev_Q2",
+       "fn": "Phase"
+      }
+     ]
+    },
+    {
+     "id": "nel_SDB_1_cable",
+     "type": "cable",
+     "x": 520,
+     "y": 880,
+     "rot": 0,
+     "p": {
+      "name": "SDB-1 cable",
+      "desc": "4c 240 mm² Cu XLPE",
+      "len": "0.08",
+      "runs": "1",
+      "r1": "0.0982",
+      "x1": "0.0756",
+      "r0": "0.3928",
+      "x0": "0.3024",
+      "csa": "240",
+      "k": "143"
+     }
+    },
+    {
+     "id": "nel_SDB_1",
+     "type": "bus",
+     "x": 460,
+     "y": 920,
+     "rot": 0,
+     "p": {
+      "name": "SDB-1",
+      "kv": "0.415",
+      "sub": "SDB-1"
+     },
+     "w": 160
+    },
+    {
+     "id": "nel_FU1",
+     "type": "fuse",
+     "x": 560,
+     "y": 940,
+     "rot": 0,
+     "p": {
+      "name": "FU1",
+      "rating": "63"
+     },
+     "links": [
+      {
+       "tab": "tab_lv",
+       "id": "dev_FU1",
+       "fn": "Phase"
+      }
+     ]
+    },
+    {
+     "id": "nel_63_A_final_circuit",
+     "type": "load",
+     "x": 560,
+     "y": 1000,
+     "rot": 0,
+     "p": {
+      "name": "63 A final circuit",
+      "kva": ""
+     }
+    }
+   ],
+   "wires": [],
+   "settings": {
+    "sBase": "100",
+    "cMaxMv": "1.10",
+    "cMinMv": "0.95",
+    "cMaxLv": "1.10",
+    "cMinLv": "0.95",
+    "kt": false,
+    "view": "psld",
+    "showFaults": true,
+    "include": true,
+    "autoAdd": true,
+    "updVolt": true,
+    "updUp": true,
+    "updFaults": true,
+    "updDamage": true
+   }
+  }
  }
 }

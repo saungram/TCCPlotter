@@ -4,10 +4,21 @@ All notable changes to the TCC Plotter. The app is `index.html`, with its librar
 
 Version numbering changes from build numbers (v67, v68) to `major.minor`; 1.10 follows v68.
 
-## Unreleased
+## 1.12 (2026-12-20)
 
 ### Added
+- **Network section: SLD / PSLD drawing.** Draw the single line diagram of a substation or power station on a snap-to-grid board: grid infeed, generator, busbar, transformer, cable / line, circuit breaker, relay, LV breaker (MCCB / ACB), fuse, switch / isolator, motor and load. Items join where their ends touch or with wires. Move, rotate, duplicate, box-select, pan and zoom (mouse, Ctrl + scroll, touch and pinch); keyboard shortcuts W, V, R, Del, Ctrl+D, Esc. Unconnected terminals show a red dot. **PSLD** view adds CTs, trip lines and relay boxes with ANSI functions (50/51, 50N/51N from the settings) and settings, LV trip-unit settings and transformer earthing; **SLD** view shows the power circuit only. Download as SVG or PNG.
+- **Short-circuit study (IEC 60909-0 equivalent voltage source method)** that re-runs on every change: per busbar Ik" 3-phase maximum and minimum, ip (method B), X/R, Sk", 2-phase minimum and earth-fault Ik1 maximum and minimum, using positive, negative and zero-sequence networks (transformer vector groups, neutral resistors, cable Z0, grid Sk" min / max, generator and motor contributions, optional KT). Click a busbar to see the current through every breaker and fuse for a fault there, with the delta-star phase shift applied. Voltage factors are settings. Checked against the hand calculation of the 33/11 kV worked example: maximum fault levels and earth-fault levels agree to the amp.
+- **SLD elements linked to TCC tabs.** A relay (phase and / or earth fault), LV breaker or fuse on the SLD can be linked to new or existing relays and devices on one or more tabs. Settings can be edited in the SLD panel, the relay table or the device card; copies on other tabs follow. Relay columns and device cards linked to the SLD have a button that shows them on the drawing.
+- **Update TCC tabs from SLD**: fills linked tabs with system kV and substation, upstream device and Dyn flag (from the network topology), fault lines (3-phase max at the device, phase-phase min at the far end, earth-fault lines where relevant) and transformer / cable damage curves. Lines and curves it made are replaced on the next update; your own are kept.
+- PDF report: the SLD / PSLD drawing and the fault-level table at the front (Include in PDF).
+- Worked example `examples/TCC_example_33-11kV_substation.json` now includes its network, linked to the example's relays, breakers and fuse. An empty drawing offers to start from the same network.
+- Help: new *SLD & short circuit* section.
 - Worked example study: `examples/TCC_example_33-11kV_substation.json` (33/11 kV substation, 11 kV feeder, 1.6 MVA package substation, LV board and fuse; three tabs, 26 grading checks, all passing) and its report `examples/Example_33-11kV_Protection_Study_RevA.pdf`. No change to the app.
+
+### Changed
+- Project file schema 4 (adds `network`). Files from earlier versions open as before; 1.11 and older will refuse a schema-4 file instead of dropping the drawing.
+- `sld.js` and `sld.css` are new app files, cached for offline use.
 
 ## 1.11 (2026-12-18)
 
